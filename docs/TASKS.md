@@ -142,17 +142,20 @@
 
 ## 批次记录
 
-### B1（已完成，v0.2.0）
+### B1（已完成，v0.2.1）
 
 | 任务 | 状态 | 完成标准实跑 |
 |---|---|---|
 | T1 常驻规则层 | ✅ | `test/apply.mjs` 通过，技能数 7，L0 段落 < 800 字符 |
 | T2 原子任务解析与 lint | ✅ | `test/tasks.mjs` 12 断言：缺字段/无命令/悬空依赖/命名任务 id 都能识别 |
 | T3 偏差账本 | ✅ | `test/deviations.mjs` 18 断言：material 由 affects 决定、注入 status、可关闭 |
+| T3b material 偏差阻断 | ✅ | `test/integration.mjs` 20 断言：warn 追加提示、strict 拒绝（提示"反向同步"）、trivial 不拦、红测也解不开 material |
 
-**B1 验收缺口（自认）**：PLAN §13 的 M4 验收写的是"material 偏差必须先改 spec"，但 T3 只做到了**记账 + 展示**，没有**阻断**写实现。这属于任务定义比验收标准窄，建议补 T3b。
+**B1 自评**：验收标准四条全部达成；`git` 仓库已建，B1 一次提交（T1–T3b 合并，因为 `index.js` 同时承载 T1 的 L0 与 T3b 的 rootOf 注入，拆开会得到不可构建的中间态）。从 T4 起按任务逐个提交。
 
-### T3b（待你决定，未实施）· material 偏差阻断
+**B1 遗留**：模块缓存导致 0.2.1 需重启才在宿主进程生效；测试均为绕宿主直跑模块。
+
+### T3b（已完成，v0.2.1）· material 偏差阻断
 
 - **文件**: `lib/gate.js`、`lib/deviations.js`、`test/gate.mjs`
 - **动作**: 存在未解决的 material 偏差时，写实现文件按 `enforce` 级别处理（warn 追加提示 / strict 拒绝），提示语指向 `sdd deviation list` 与"先改 spec"
