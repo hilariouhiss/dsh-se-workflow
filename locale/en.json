@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Software engineering workflow",
+    "description": "Tiered spec-driven and test-driven flow over openspec and codegraph: classifies each request, reports the next step, and gates implementation writes.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,129 @@
+/** Integration test: the gate against a stubbed context, including deviations. */
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { appendWarning, attachGate } from '../lib/gate.js';
+import { beginTurn, noteEvidence, stateOf } from '../lib/state.js';
+import { addDeviation, resolveDeviation } from '../lib/deviations.js';
+
+/** Minimal Cordis-shaped context capturing listeners by event name. */
+function stubContext() {
+  const listeners = new Map();
+  return {
+    listeners,
+    on(name, handler) {
+      listeners.set(name, handler);
+      return () => listeners.delete(name);
+    },
+    logger: { warn() {}, error() {} },
+  };
+}
+
+const baseConfig = (enforce) => ({
+  enforce,
+  tiers: { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 },
+  gate: { testCommands: ['node --test'] },
+});
+
+const agent = { id: 'gate-integration' };
+const allow = async () => ({ kind: 'allow' });
+const accept = async () => ({ kind: 'accept' });
+const root = mkdtempSync(join(process.argv[2] ?? process.cwd(), 'se-gate-'));
+
+try {
+  // --- warn mode: implementation without a red test appends one line ---
+  let ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('warn'), stateOf, rootOf: async () => root });
+  beginTurn(agent, 1, '给用户列表加个筛选');
+
+  const pre = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'a\nb\n' }, agent, callId: 'c1' },
+    allow,
+  );
+  assert.deepEqual(pre, { kind: 'allow' }, 'warn mode never blocks');
+  const post = await ctx.listeners.get('tools/post-execute')(
+    { name: 'write', agent, callId: 'c1' },
+    { isError: false, content: [{ type: 'text', text: 'Created file' }], value: {} },
+    accept,
+  );
+  assert.equal(post.content.length, 2, 'warning appended');
+  assert.match(post.content[1].text, /red-test/);
+
+  // --- a red test satisfies the evidence gate ---
+  noteEvidence(stateOf(agent), { kind: 'test', command: 'node --test', ok: false });
+  const pre2 = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'a\n' }, agent, callId: 'c2' },
+    allow,
+  );
+  assert.deepEqual(pre2, { kind: 'allow' });
+
+  // --- strict mode denies until there is a record ---
+  ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('strict'), stateOf, rootOf: async () => root });
+  beginTurn(agent, 2, '给用户列表加个筛选');
+  const denied = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/other.js', content: 'x\n' }, agent, callId: 'c3' },
+    allow,
+  );
+  assert.equal(denied.kind, 'deny', 'strict mode denies');
+  assert.match(denied.reason, /三条出路/);
+
+  // --- tests, docs, config and openspec are never gated ---
+  for (const filePath of ['src/list.test.js', 'docs/readme.md', 'package.json', 'openspec/changes/x/tasks.md']) {
+    const decision = await ctx.listeners.get('tools/pre-execute')(
+      { name: 'write', arguments: { file_path: filePath, content: 'y\n' }, agent, callId: `u-${filePath}` },
+      allow,
+    );
+    assert.deepEqual(decision, { kind: 'allow' }, `${filePath} must not be gated`);
+  }
+
+  // --- material deviation blocks implementation, even with a red test ---
+  const material = addDeviation(root, { taskId: 'T1', affects: ['interface'], note: '签名变了' });
+  ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('warn'), stateOf, rootOf: async () => root });
+  beginTurn(agent, 3, '给用户列表加个筛选');
+  noteEvidence(stateOf(agent), { kind: 'test', command: 'node --test', ok: false });
+  const blockedByDeviation = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'z\n' }, agent, callId: 'c4' },
+    allow,
+  );
+  assert.deepEqual(blockedByDeviation, { kind: 'allow' }, 'warn mode still allows');
+  const postDeviation = await ctx.listeners.get('tools/post-execute')(
+    { name: 'write', agent, callId: 'c4' },
+    { isError: false, content: [{ type: 'text', text: 'Created file' }] },
+    accept,
+  );
+  assert.match(postDeviation.content[1].text, /material 偏差/, 'warn surfaces the material deviation');
+
+  ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('strict'), stateOf, rootOf: async () => root });
+  const strictDeviation = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'z\n' }, agent, callId: 'c5' },
+    allow,
+  );
+  assert.equal(strictDeviation.kind, 'deny', 'strict blocks on a material deviation');
+  assert.match(strictDeviation.reason, /反向同步/);
+
+  // --- a trivial deviation is not a blocker ---
+  resolveDeviation(root, material.id);
+  addDeviation(root, { taskId: 'T2', affects: ['none'], note: '换行' });
+  ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('strict'), stateOf, rootOf: async () => root });
+  beginTurn(agent, 4, '给用户列表加个筛选');
+  noteEvidence(stateOf(agent), { kind: 'test', command: 'node --test', ok: false });
+  const trivialPass = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'w\n' }, agent, callId: 'c6' },
+    allow,
+  );
+  assert.deepEqual(trivialPass, { kind: 'allow' }, 'trivial deviations do not block');
+
+  // --- appendWarning stays honest about shapes it cannot rewrite ---
+  assert.equal(appendWarning({ kind: 'block' }, { content: [] }, 'x').kind, 'block');
+  const valueOnly = appendWarning({ kind: 'accept', value: { ok: true } }, undefined, 'x');
+  assert.equal(valueOnly.kind, 'accept');
+  assert.equal(valueOnly.value.ok, true);
+
+  console.log('gate integration: 20 assertions passed');
+} finally {
+  rmSync(root, { recursive: true, force: true });
+}

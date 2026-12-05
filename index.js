@@ -1,0 +1,153 @@
+/**
+ * Host half of the software-engineering workflow bundle.
+ *
+ * It contributes three things and nothing else:
+ *   - the `sdd` tool: tier, staged judgments, evidence, openspec actions
+ *   - a per-turn observer that classifies the newest requirement
+ *   - one constant prompt section stating the non-negotiable contract
+ *
+ * The TDD gate lives in ./lib/gate.js and is attached by the same apply().
+ */
+
+import { beginTurn, forget, stateOf } from './lib/state.js';
+import { createSddTool } from './lib/tool.js';
+import { attachGate } from './lib/gate.js';
+import { loadSkillPack } from './lib/skills.js';
+
+export const name = 'se-workflow';
+export const inject = ['tools'];
+
+const DEFAULTS = {
+  enforce: 'warn',
+  promptSection: true,
+  skillPack: true,
+  projectRoot: null,
+  tiers: { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 },
+  escalators: { publicApi: true, schemaChange: true, newDependency: true, crossModule: true },
+  gate: { testCommands: ['vitest', 'jest', 'pytest', 'go test', 'cargo test', 'dotnet test', 'npm test', 'pnpm test', 'node --test'] },
+};
+
+const PROMPT = [
+  '改动前先判挡位（sdd status），再动手：',
+  '1. 小修可直接改，但必须 sdd evidence 留下验证证据。',
+  '2. 中/大：先有已确认的 spec 段，再写实现。',
+  '3. 任何挡位：先有会失败的测试，再写实现。',
+  '4. 事实与 spec 不符：先记 sdd deviation，material 的必须先改 spec 再改代码。',
+  '细则见 se-rules 技能。',
+].join('\n');
+
+/**
+ * Merge the row config over defaults.
+ * @param {object} raw - config from the loader row.
+ * @returns {object} resolved config
+ */
+function resolveConfig(raw) {
+  const value = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ...DEFAULTS,
+    ...value,
+    tiers: { ...DEFAULTS.tiers, ...(value.tiers ?? {}) },
+    escalators: { ...DEFAULTS.escalators, ...(value.escalators ?? {}) },
+    gate: { ...DEFAULTS.gate, ...(value.gate ?? {}) },
+  };
+}
+
+/**
+ * Read the text of the newest user message.
+ * @param {Array<object>} messages - messages entering the step.
+ * @returns {string} concatenated text, or an empty string
+ */
+function newestUserText(messages) {
+  if (!Array.isArray(messages)) return '';
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || message.role !== 'user') continue;
+    const content = message.content;
+    if (typeof content === 'string') return content;
+    if (Array.isArray(content)) {
+      const text = content
+        .filter((block) => block && block.type === 'text' && typeof block.text === 'string')
+        .map((block) => block.text)
+        .join('\n');
+      if (text) return text;
+    }
+  }
+  return '';
+}
+
+/**
+ * Host plugin entry.
+ * @param {object} ctx - plugin context.
+ * @param {object} rawConfig - row config.
+ * @returns {void}
+ */
+export function apply(ctx, rawConfig) {
+  const config = resolveConfig(rawConfig);
+
+  const rootOf = async (agent) => {
+    if (typeof config.projectRoot === 'string' && config.projectRoot) return config.projectRoot;
+    try {
+      const header = agent && agent.session && agent.session.header;
+      if (header && typeof header.cwd === 'string' && header.cwd) return header.cwd;
+    } catch {
+      /* fall through */
+    }
+    try {
+      const directory = ctx.workingDirectory;
+      if (directory && typeof directory.ensure === 'function') {
+        const resolved = await directory.ensure(agent);
+        if (resolved) return resolved;
+      }
+      if (directory && directory.defaultDirectory) return directory.defaultDirectory;
+    } catch {
+      /* fall through to the process directory */
+    }
+    return process.cwd();
+  };
+
+  ctx.on('agent/pre-step', (payload, next) => {
+    try {
+      if (payload && payload.step === 1) {
+        const text = newestUserText(payload.messages);
+        if (text) beginTurn(payload.agent, payload.turn, text);
+      }
+    } catch (error) {
+      ctx.logger?.warn?.('se-workflow: triage failed', error);
+    }
+    return next();
+  });
+
+  ctx.on('agent/disposed', (payload) => {
+    if (payload && payload.agent) forget(payload.agent);
+  });
+
+  try {
+    ctx.tools.register(createSddTool({ ctx, config, rootOf, stateOf }));
+  } catch (error) {
+    ctx.logger?.error?.('se-workflow: sdd tool registration failed', error);
+  }
+
+  try {
+    attachGate(ctx, { config, stateOf, rootOf });
+  } catch (error) {
+    ctx.logger?.error?.('se-workflow: gate attach failed', error);
+  }
+
+  if (config.promptSection) {
+    ctx.inject(['systemPrompt'], (scoped) => {
+      scoped.systemPrompt.section({ name: 'se-workflow', order: 260, text: PROMPT });
+    });
+  }
+
+  if (config.skillPack) {
+    ctx.inject(['skills'], (scoped) => {
+      for (const skill of loadSkillPack()) {
+        try {
+          scoped.skills.register(skill);
+        } catch (error) {
+          ctx.logger?.warn?.(`se-workflow: skill ${skill.name} not registered`, error);
+        }
+      }
+    });
+  }
+}

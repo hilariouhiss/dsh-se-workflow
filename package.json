@@ -1,0 +1,37 @@
+{
+  "name": "@local/dsh-se-workflow",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered SDD/TDD flow over openspec and codegraph.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "skills",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  },
+  "dependencies": {
+    "@fission-ai/openspec": "^2.0.0",
+    "@colbymchenry/codegraph": "^1.6.0"
+  }
+}
+
+
+
+
+
+
+
+
+

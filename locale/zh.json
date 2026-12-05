@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "软件工程工作流",
+    "description": "基于 openspec 与 codegraph 的分挡位 SDD/TDD 流程：自动判定需求挡位、报告下一步，并在写实现时做证据门禁。",
+    "detail": "docs/DETAIL.md"
+  }
+}
