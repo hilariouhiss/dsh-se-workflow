@@ -26,6 +26,14 @@ assert.equal(refs[0].symbol, 'foo');
 assert.equal(refs[0].line, 2);
 assert.equal(refs[1].symbol, 'Bar.baz', 'dotted symbols are kept whole');
 
+// Paths without a symbol are legal citations: existence claims have no symbol.
+const mixed = extractReferences('见 `apps/ordo-desktop` 与 `crates/x/src/lib.rs` 与 `src/a.js#foo` 与 `OrdoPalette`');
+assert.equal(mixed.length, 3, 'two paths plus one symbol, prose spans ignored');
+assert.equal(mixed[0].kind, 'path');
+assert.equal(mixed[0].file, 'apps/ordo-desktop');
+assert.equal(mixed[1].kind, 'path');
+assert.equal(mixed[2].kind, 'symbol');
+
 // --- no index: text match, explicitly degraded -------------------------------
 const root = mkdtempSync(join(process.argv[2] ?? process.cwd(), 'se-spec-'));
 try {
@@ -44,6 +52,14 @@ try {
   const failing = verifyDocument(root, '见 `src/a.js#nope`。', { indexed: false });
   assert.equal(failing.failures.length, 1);
   assert.match(failing.failures[0].reason, /符号/);
+
+  // A directory citation is exact, not degraded: it is a plain existence check.
+  const pathOk = verifyDocument(root, '见 `src/`。', { indexed: false });
+  assert.equal(pathOk.failures.length, 0);
+  assert.equal(pathOk.degraded, false, 'path citations are exact even without an index');
+  const pathMissing = verifyDocument(root, '见 `nope/missing/`。', { indexed: false });
+  assert.equal(pathMissing.failures.length, 1);
+  assert.match(pathMissing.failures[0].reason, /路径/);
 
   // --- change documents -------------------------------------------------------
   const change = join(root, 'openspec', 'changes', 'demo');
@@ -107,7 +123,7 @@ try {
     assert.equal(verifyReference(indexed, 'math.js', 'zzzNope', { indexed: true }).status, 'symbol-missing');
   }
 
-  console.log('spec: 25 assertions passed');
+  console.log('spec: assertions passed');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
