@@ -142,9 +142,18 @@
 
 **选择说明**：走 npm 依赖 + 原文注册，不走 MCP。理由：`ponytail-mcp` 未发布到 npm（registry 404），仓库内的 MCP 只是同一套规则集的只读服务；而技能是常驻规则，正好落在 DSH 的 skills 机制上。这一步可逆——若上游发布 MCP，再加一行 `dsh-mcp-client` 即可。
 
-### B2 取证层（未开始）
+### B2 取证层（已完成，v0.4.0）
 
-T4 provenance → T5 `sdd lint` → T6 sections → T7 未确认段阻断 tasks。
+| 任务 | 状态 | 完成标准实跑 |
+|---|---|---|
+| T4 出处解析与校验 | ✅ | `test/spec.mjs`：`path#symbol` 抽取（含点号符号）、文件缺失/符号缺失分类、无索引时显式 `degraded` |
+| T5 `sdd lint` | ✅ | 同上：可解析的引用通过且报告 `degraded`；失效引用返回 `ok=false` 与条目 |
+| T6 spec 分段状态 | ✅ | 同上：draft/confirmed 解析、`accept` 落盘改写、未知段号干净失败 |
+| T7 未确认段阻断 tasks | ✅ | 同上：draft 段存在时 `sdd tasks` 拒绝并列出段号；确认后放行 |
+
+**图校验是真的**：在 `scratch/se-demo`（有 `.codegraph/` 索引）上 `math.js#mul` 返回 `ok / degraded=false`，`zzzNope` 返回 `symbol-missing`；无索引时退化为文件内符号匹配并标记降级。
+
+**B2 自评**：一个提交（T4–T7），原因同 B1——`lib/tool.js` 同时承载 T5 与 T7，拆开会得到测试必然失败的中间态。
 
 ---
 
