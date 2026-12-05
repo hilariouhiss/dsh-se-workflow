@@ -83,3 +83,20 @@ L0 只有四条底线，这里是它们的分挡位展开。
 - 两阶段 review：先对照 spec 查多/漏/错，再查质量
 - 有 blocker 不归档
 - 踩到的坑写进 `.sdd/knowledge/`，下一次 `sdd knowledge search` 能命中
+
+## 七、与 Ponytail 的关系（重要）
+
+`ponytail` 技能是上游原文，管"**写多少**"；本插件管"**怎么走流程**"。两者有重叠区，顺序不能乱：
+
+```
+阶梯判断（要不要做）  →  spec（做什么）  →  TDD（怎么保证做对）  →  review
+```
+
+三条硬规则：
+
+1. **阶梯在 spec 之前**：方案阶段先问"这东西需要存在吗"，能砍就砍，砍掉的写进 spec 的"不做"。
+2. **TDD 在决定做之后**：一旦 spec 说了要做，红-绿不可省。**不许拿 YAGNI 当跳过测试的借口**——ponytail 自己也写了"lazy code without its check is unfinished"。
+3. **捷径要留痕**：代码里写 `// shortcut: <限制>, <何时升级>`，提交前用 `sdd debt` 汇总。这些是已知债务，不是隐藏债务。
+
+还有一条边界：ponytail 明确"永不砍"的四项——信任边界校验、防数据丢失的错误处理、安全、可访问性——在 review 阶段属于 blocker，不属于 suggestion。
+

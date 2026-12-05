@@ -8,6 +8,7 @@
 
 import assert from 'node:assert/strict';
 import { apply } from '../index.js';
+import { ponytailRoot } from '../lib/ponytail.js';
 
 const ROOT = process.argv[2];
 assert.ok(ROOT, 'pass the scratch project root as argv[2]');
@@ -57,11 +58,15 @@ apply(ctx, { enforce: 'warn' });
 // --- registrations -----------------------------------------------------------
 assert.equal(registeredTools.length, 1, 'one tool registered');
 assert.equal(registeredTools[0].name, 'sdd');
-assert.equal(registeredSkills.length, 7, 'seven skills registered');
-assert.deepEqual(
-  registeredSkills.map((skill) => skill.name).sort(),
-  ['se-debug', 'se-impact', 'se-router', 'se-rules', 'se-spec', 'se-tdd', 'se-verify'],
-);
+assert.ok(registeredSkills.length >= 7, `at least seven skills, got ${registeredSkills.length}`);
+{
+  const names = registeredSkills.map((skill) => skill.name).sort();
+  for (const expected of ['se-debug', 'se-impact', 'se-router', 'se-rules', 'se-spec', 'se-tdd', 'se-verify']) {
+    assert.ok(names.includes(expected), `skill ${expected} registered`);
+  }
+  // Ponytail is upstream-provided: present exactly when its package resolves.
+  assert.equal(names.includes('ponytail'), ponytailRoot() !== null, 'ponytail follows its dependency');
+}
 assert.equal(registeredSections.length, 1, 'one prompt section');
 assert.match(registeredSections[0].text, /先有会失败的测试/);
 assert.ok(

@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-se-workflow",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered SDD/TDD flow over openspec and codegraph.",
@@ -23,9 +23,11 @@
   },
   "dependencies": {
     "@fission-ai/openspec": "^2.0.0",
-    "@colbymchenry/codegraph": "^1.6.0"
+    "@colbymchenry/codegraph": "^1.6.0",
+    "@dietrichgebert/ponytail": "^5.3.3"
   }
 }
+
 
 
 

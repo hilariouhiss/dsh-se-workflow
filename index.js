@@ -13,6 +13,7 @@ import { beginTurn, forget, stateOf } from './lib/state.js';
 import { createSddTool } from './lib/tool.js';
 import { attachGate } from './lib/gate.js';
 import { loadSkillPack } from './lib/skills.js';
+import { loadPonytailSkill } from './lib/ponytail.js';
 
 export const name = 'se-workflow';
 export const inject = ['tools'];
@@ -33,6 +34,7 @@ const PROMPT = [
   '2. 中/大：先有已确认的 spec 段，再写实现。',
   '3. 任何挡位：先有会失败的测试，再写实现。',
   '4. 事实与 spec 不符：先记 sdd deviation，material 的必须先改 spec 再改代码。',
+  '5. 先过 Ponytail 阶梯（要不要做），再做 spec；决定要做就不许省红-绿。',
   '细则见 se-rules 技能。',
 ].join('\n');
 
@@ -147,6 +149,19 @@ export function apply(ctx, rawConfig) {
         } catch (error) {
           ctx.logger?.warn?.(`se-workflow: skill ${skill.name} not registered`, error);
         }
+      }
+
+      // Ponytail ships its own prompt; register the upstream text verbatim so the
+      // ruleset tracks the published package instead of a local fork.
+      const ponytail = loadPonytailSkill();
+      if (ponytail) {
+        try {
+          scoped.skills.register(ponytail.skill);
+        } catch (error) {
+          ctx.logger?.warn?.('se-workflow: ponytail skill not registered', error);
+        }
+      } else {
+        ctx.logger?.warn?.('se-workflow: @dietrichgebert/ponytail not installed; ponytail skill skipped');
       }
     });
   }

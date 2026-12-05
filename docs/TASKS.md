@@ -131,6 +131,23 @@
 
 ---
 
+### B1.5 Ponytail 集成（已完成，v0.3.0）
+
+| 任务 | 状态 | 完成标准实跑 |
+|---|---|---|
+| P1 上游技能接入 | ✅ | `test/ponytail.mjs`：从 npm 包读 `skills/ponytail/SKILL.md`，description 是正文而非 `>`，正文含上游原文 |
+| P2 `sdd debt` 捷径汇总 | ✅ | `test/ponytail.mjs`：识别 `shortcut:` / `ponytail:`，跳过 `node_modules` 与非源码扩展名 |
+| P3 顺序规则 | ✅ | `se-rules` 新增第七节；L0 增第 5 条；`test/apply.mjs` 断言 L0 仍 < 800 字符 |
+| P4 review 采纳 Ponytail 视角 | ⬜ 待做 | 并入 B3 的 T8：阶段二 rubric 增加"可删项 / 未复用 / 过度工程"，永不砍四项列为 blocker |
+
+**选择说明**：走 npm 依赖 + 原文注册，不走 MCP。理由：`ponytail-mcp` 未发布到 npm（registry 404），仓库内的 MCP 只是同一套规则集的只读服务；而技能是常驻规则，正好落在 DSH 的 skills 机制上。这一步可逆——若上游发布 MCP，再加一行 `dsh-mcp-client` 即可。
+
+### B2 取证层（未开始）
+
+T4 provenance → T5 `sdd lint` → T6 sections → T7 未确认段阻断 tasks。
+
+---
+
 ## 需要你确认的四个点
 
 1. **任务粒度**是否合适？T1/T5/T7 都是小改，可以合并；也可以拆得更细。

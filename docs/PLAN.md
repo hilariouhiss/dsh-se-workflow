@@ -107,6 +107,22 @@ DSH 给的是"能干活"：读写文件、跑命令、搜代码。缺的是工�
 2. **每一层都要有显式入口**，不靠模型想起来——`sdd status` 指路，`sdd knowledge search` 检索，`sdd section next` 取下一段。
 3. **knowledge 与挡位解耦**：小修同样要读命中知识；挡位只决定"要不要 spec / 要不要两阶段 review"。
 
+### 5.1 与 Ponytail 的分工（D15）
+
+Ponytail（`@dietrichgebert/ponytail`，MIT）管**写多少**，本插件管**怎么走流程**。集成方式：直接把上游 `skills/ponytail/SKILL.md` 注册为技能，不复制、不改写，跟随 npm 版本（当前 5.3.3）。
+
+| 层 | 归谁 | 说明 |
+|---|---|---|
+| 要不要做（阶梯） | Ponytail | 7 级阶梯：不需要存在 → 已有 → 标准库 → 平台能力 → 已装依赖 → 一行 → 最小实现 |
+| 做什么（spec） | 本插件 + openspec | 阶梯砍掉的东西写进 spec 的"不做" |
+| 怎么保证做对 | 本插件 TDD | 决定要做之后，红-绿不可省 |
+| 写多少才够 | Ponytail | 不写没人要的抽象/配置/"以后可能用" |
+| 已知捷径 | 两者 | `shortcut: <限制>, <何时升级>` 注释 → `sdd debt` 汇总 |
+
+**顺序硬约束：阶梯 → spec → TDD → review。** 反过来会出事：拿 YAGNI 当跳过测试的借口。Ponytail 自己也写了 "lazy code without its check is unfinished"，这一条与本插件的 TDD 门禁同向。
+
+**永不砍的四项**（Ponytail 原文）：信任边界校验、防数据丢失的错误处理、安全、可访问性。在本插件的 review 里它们是 blocker，不是 suggestion。
+
 ## 6. 规格规范：三类断言
 
 | 类型 | 例子 | 硬要求 |
@@ -282,6 +298,8 @@ dsh-se-workflow
 | D12 | 偏差分 trivial/material 两档 | 全部要停会被弃用，全部不停会错位 |
 | D13 | review 不做最后一次性 | 问题会堆积；批次末增量 review 才能阻断 |
 | D14 | 插件不内置 LLM 调度 | 复用 DSH `subagent`，避免自己造调度层 |
+| D15 | Ponytail 取上游 SKILL.md 原文注册，不复刻 | 避免与上游规则漂移；npm 包为 MIT 且随版本更新 |
+| D16 | 阶梯在 spec 之前，TDD 在决定做之后 | 否则 YAGNI 会被当成跳过测试的借口 |
 
 ## 16. 验收标准（v2）
 
@@ -292,3 +310,4 @@ dsh-se-workflow
 5. `sdd review prepare` 产出的 checklist 每条都能追到 spec 断言；
 6. `sdd knowledge search` 命中后只返回摘要+路径；
 7. L0 规则段 < 200 token（用 `sdd status` 或测试断言）。
+8. `ponytail` 技能随依赖安装自动出现；`sdd debt` 能汇总代码里的 `shortcut:` 标记。
