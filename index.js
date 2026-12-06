@@ -14,6 +14,7 @@ import { createSddTool } from './lib/tool.js';
 import { attachGate } from './lib/gate.js';
 import { loadSkillPack } from './lib/skills.js';
 import { loadPonytailSkill } from './lib/ponytail.js';
+import { createRootOf } from './lib/root.js';
 
 export const name = 'se-workflow';
 export const inject = ['tools'];
@@ -86,26 +87,9 @@ function newestUserText(messages) {
 export function apply(ctx, rawConfig) {
   const config = resolveConfig(rawConfig);
 
-  const rootOf = async (agent) => {
-    if (typeof config.projectRoot === 'string' && config.projectRoot) return config.projectRoot;
-    try {
-      const header = agent && agent.session && agent.session.header;
-      if (header && typeof header.cwd === 'string' && header.cwd) return header.cwd;
-    } catch {
-      /* fall through */
-    }
-    try {
-      const directory = ctx.workingDirectory;
-      if (directory && typeof directory.ensure === 'function') {
-        const resolved = await directory.ensure(agent);
-        if (resolved) return resolved;
-      }
-      if (directory && directory.defaultDirectory) return directory.defaultDirectory;
-    } catch {
-      /* fall through to the process directory */
-    }
-    return process.cwd();
-  };
+  // The live working directory (Session projection) beats header.cwd: a
+  // Session can be created in one workspace and `cd` into another.
+  const rootOf = createRootOf({ ctx, config });
 
   ctx.on('agent/pre-step', (payload, next) => {
     try {

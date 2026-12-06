@@ -51,6 +51,13 @@ const ctx = {
       return () => {};
     },
   },
+  // The live cwd deliberately differs from the Session header below; the tool
+  // must resolve the live one.
+  workingDirectory: {
+    get() {
+      return ROOT;
+    },
+  },
 };
 
 apply(ctx, { enforce: 'warn' });
@@ -74,7 +81,11 @@ assert.ok(
   `L0 section must stay small, got ${registeredSections[0].text.length} chars`,
 );
 
-const agent = { id: 'apply-test', session: { header: { cwd: ROOT } } };
+// Session was created in a different workspace; the live working directory is ROOT.
+const agent = {
+  id: 'apply-test',
+  session: { header: { cwd: String.raw`C:\stale-workspace` } },
+};
 const tool = registeredTools[0];
 const onPreStep = listeners.get('agent/pre-step');
 const onPre = listeners.get('tools/pre-execute');
@@ -100,6 +111,7 @@ assert.equal(status.change.name, 'add-multiply');
 
 // --- doctor against the real project and the real CLIs -----------------------
 const doctor = await tool.execute({ action: 'doctor' }, { agent });
+assert.equal(doctor.root, ROOT, 'doctor resolves the live cwd, not the stale header');
 for (const id of ['openspecCli', 'projectInit', 'codegraphIndex', 'mcpWired', 'codegraphCli']) {
   const check = doctor.checks.find((entry) => entry.id === id);
   assert.equal(check.ok, true, `${id} should pass, got: ${check.detail}`);

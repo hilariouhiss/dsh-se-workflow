@@ -359,3 +359,23 @@ enforce === 'strict' → deny，附三条出路：
 
 V2 完整 doctor（CLI 探测）、V4 小修不打扰、V5 第二个源文件升档、V7 `warn` 告警与 `strict` 拒绝的实际呈现、V8 卸载干净度。
 
+### 第五轮：sdd 根目录跟随工作目录（v0.4.3）
+
+**现象**：在 `E:\ordo` 里调用 `sdd doctor`，项目根仍报 `default-workspace`（未 init、无图谱）；`sdd deviation` 也把账本写到会话初始目录。
+
+**根因**：`rootOf` 先读 `agent.session.header.cwd`。那是 Session 的**创建目录**；`working_directory` 工具改的是 Session projection（`workingDirectory.get(session)`），两者不是同一个值。
+
+**修复**（`lib/root.js`）：`createRootOf` 的优先级改为
+`projectRoot` → `workingDirectory.get(session)` → `ensure(agent)` → `header.cwd` → `defaultDirectory` → `process.cwd()`。
+
+**验证**：
+
+| 项 | 结果 |
+|---|---|
+| `test/root.mjs`（新增，9 组） | 活目录优先、后续 `cd` 可被观测、projectRoot 优先、无服务时回退 header/ensure/default/process、get 抛错与非法返回值不崩 |
+| `test/apply.mjs`（改造） | `session.header.cwd` 故意设为 `C:\stale-workspace`，`workingDirectory.get` 返回 scratch 项目；`doctor.root === ROOT`，22 断言通过 |
+| 全量 | smoke 26 / gate 6 / integration 20 / tasks 12 / deviations 18 / ponytail 12 / actions 12 / tool 全绿 |
+
+**仍需重启**：模块缓存（T3/T7 同款）。重启后本会话的 `workingDirectory` 投影已持久化为 `E:\ordo`，`sdd doctor` 应直接显示该根。
+
+
