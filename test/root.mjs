@@ -30,7 +30,24 @@ const agent = { id: 'root-test', session: { header: { cwd: SESSION } } };
   assert.equal(seen[0], agent.session, 'get() is called with the session');
 }
 
-// 2. The live directory follows a later change (the whole point of the fix).
+// 2. Cordis context: direct property access throws without inject; get() is safe.
+{
+  const service = { get: () => PROJECT };
+  const ctx = {
+    get(name) {
+      return name === 'workingDirectory' ? service : undefined;
+    },
+  };
+  Object.defineProperty(ctx, 'workingDirectory', {
+    get() {
+      throw new Error('cannot get property "workingDirectory" without inject');
+    },
+  });
+  const rootOf = createRootOf({ ctx, config: {}, fallbackCwd: SESSION });
+  assert.equal(await rootOf(agent), PROJECT, 'uses ctx.get when the property is not readable');
+}
+
+// 3. The live directory follows a later change (the whole point of the fix).
 {
   let current = SESSION;
   const ctx = { workingDirectory: { get: () => current } };

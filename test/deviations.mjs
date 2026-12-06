@@ -1,6 +1,6 @@
 /** Deviation ledger: classification, persistence, resolution. */
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   addDeviation,
@@ -27,6 +27,9 @@ try {
   assert.equal(trivial.material, false);
   assert.equal(trivial.id, 'D1');
   assert.ok(existsSync(ledgerPath(root)), 'ledger created');
+  const ignoreFile = join(root, '.sdd', '.gitignore');
+  assert.ok(existsSync(ignoreFile), 'state dir self-ignore created with the ledger');
+  assert.match(readFileSync(ignoreFile, 'utf8'), /(^|\n)\*\s*(\n|$)/, 'state dir ignores itself');
 
   const material = addDeviation(root, { taskId: 'T2', affects: ['interface'], note: '签名需要多一个参数' });
   assert.equal(material.material, true);
@@ -65,7 +68,7 @@ try {
   assert.equal(status.deviations.length, 2, 'status carries pending deviations');
   assert.match(tool.output.render({ action: 'status' }, status)[0].text, /未解决偏差 2 条/);
 
-  console.log('deviations: 18 assertions passed');
+  console.log('deviations: 20 assertions passed');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

@@ -378,4 +378,20 @@ V2 完整 doctor（CLI 探测）、V4 小修不打扰、V5 第二个源文件升
 
 **仍需重启**：模块缓存（T3/T7 同款）。重启后本会话的 `workingDirectory` 投影已持久化为 `E:\ordo`，`sdd doctor` 应直接显示该根。
 
+### 第六轮：状态目录自忽略（v0.4.4）
+
+**需求**：插件不打算跟踪的目录，创建时自己带 `.gitignore`，项目根不用再加规则。
+
+**实现**：新增 `lib/state-dir.js#ensureStateDir`。`addDeviation` / `resolveDeviation` 写账本前调用；`.sdd/.gitignore` 内容为 `*`（连自己一起忽略，Git 仍会读取被忽略的 ignore 文件），已存在则不覆盖。范围只限插件自己的 `.sdd/`：`.codegraph/` 由 codegraph CLI 自带 `.gitignore`（`*` + `!.gitignore`），`.agents/` 是 openspec init 的产物，不在本插件职责内。
+
+**验证**：
+
+| 项 | 结果 |
+|---|---|
+| `test/state-dir.mjs`（新增） | 新建 `.sdd` + ignore 文件；真实 `git init` 后 `git status --porcelain` 为空（`.gitignore` 自身也看不到）；自定义规则不被覆盖 |
+| `test/deviations.mjs` | 写账本时自动生成该文件（20 断言） |
+| `E:\ordo` 实测 | `git status` 从 `?? .sdd/` 变为干净；`git check-ignore -v` 命中 `.sdd/.gitignore:2:*` |
+
+**Cordis 坑（T10）**：没在 `inject` 声明就访问 `ctx.workingDirectory` 会抛 `cannot get property "workingDirectory" without inject`。旧 `rootOf` 把这个异常包在 try/catch 里，所以 `ensure` 兜底在真实宿主里**从未生效**。v0.4.3 修正时改用 `ctx.get('workingDirectory')`（`lib/root.js#workingDirectoryOf`），测试覆盖了“属性访问抛错、get 可用”的宿主形态。
+
 

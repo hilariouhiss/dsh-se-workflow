@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-se-workflow",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "private": true,
   "type": "module",
   "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered SDD/TDD flow over openspec and codegraph.",
