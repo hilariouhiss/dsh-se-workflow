@@ -376,7 +376,7 @@ V2 完整 doctor（CLI 探测）、V4 小修不打扰、V5 第二个源文件升
 | `test/apply.mjs`（改造） | `session.header.cwd` 故意设为 `C:\stale-workspace`，`workingDirectory.get` 返回 scratch 项目；`doctor.root === ROOT`，22 断言通过 |
 | 全量 | smoke 26 / gate 6 / integration 20 / tasks 12 / deviations 18 / ponytail 12 / actions 12 / tool 全绿 |
 
-**仍需重启**：模块缓存（T3/T7 同款）。重启后本会话的 `workingDirectory` 投影已持久化为 `E:\ordo`，`sdd doctor` 应直接显示该根。
+**生效方式**：本轮 `install_bundle` 直接让新模块在后续工具调用生效（见第六轮的修正），无需重启。
 
 ### 第六轮：状态目录自忽略（v0.4.4）
 
@@ -393,5 +393,7 @@ V2 完整 doctor（CLI 探测）、V4 小修不打扰、V5 第二个源文件升
 | `E:\ordo` 实测 | `git status` 从 `?? .sdd/` 变为干净；`git check-ignore -v` 命中 `.sdd/.gitignore:2:*` |
 
 **Cordis 坑（T10）**：没在 `inject` 声明就访问 `ctx.workingDirectory` 会抛 `cannot get property "workingDirectory" without inject`。旧 `rootOf` 把这个异常包在 try/catch 里，所以 `ensure` 兜底在真实宿主里**从未生效**。v0.4.3 修正时改用 `ctx.get('workingDirectory')`（`lib/root.js#workingDirectoryOf`），测试覆盖了“属性访问抛错、get 可用”的宿主形态。
+
+**修正 T7（模块缓存）**：0.4.2→0.4.3→0.4.4 两次 tarball 安装后，下一次 `sdd` 调用跑的就是新代码：0.4.3 的 `rootOf` 当场抛出 inject 错误，0.4.4 的 `sdd doctor` 立刻显示 `项目根：E:\ordo`。所以升级式 `install_bundle` **会**重载 bundle；T7 的“升级式安装也不重载模块”只适用于同路径/同版本重放。`set_plugin` 的 T3 结论不变。
 
 
