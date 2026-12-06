@@ -396,4 +396,24 @@ V2 完整 doctor（CLI 探测）、V4 小修不打扰、V5 第二个源文件升
 
 **修正 T7（模块缓存）**：0.4.2→0.4.3→0.4.4 两次 tarball 安装后，下一次 `sdd` 调用跑的就是新代码：0.4.3 的 `rootOf` 当场抛出 inject 错误，0.4.4 的 `sdd doctor` 立刻显示 `项目根：E:\ordo`。所以升级式 `install_bundle` **会**重载 bundle；T7 的“升级式安装也不重载模块”只适用于同路径/同版本重放。`set_plugin` 的 T3 结论不变。
 
+### 第七轮：工具结果必须是 lossless JSON（v0.4.5）
+
+**现象**：`sdd validate` / `sdd deviation resolve` 返回 `tool returned invalid output: value is not lossless JSON`；`sdd assess` 文本出现 `影响面：undefined 文件 / undefined 模块`；`sdd tasks` / `lint` / `section` 文本出现 `change undefined：undefined/undefined` 与 `下一步：undefined`。
+
+**根因**：
+
+- `validate` 在非空项目返回 `note: undefined`；`deviation resolve` 成功时返回 `error: undefined`；`section accept` 同类字段。DSH 的工具结果按 lossless JSON 校验，`undefined` 会让整次调用失败——即使副作用已经发生。
+- `assess` 把 `noteAssessment` 的 `{tier,reasons}` 当成影响面对象渲染；实际计数在 `state.assessed`。
+- `tasks` / `lint` / `section` 的 `change` 是字符串，渲染器按对象读 `name/done/total`；原始 CLI 结果没有 `evidence/next`，渲染器仍输出 `证据… / 下一步：undefined`。
+
+**修复**：
+
+- 可空返回字段一律 `null`，不出现 `undefined`；
+- `assess` 返回 `state.assessed`，note 带文件/模块数；
+- 渲染器兼容 `change` 为字符串；`evidence/next` 只在存在时输出；原始 CLI 结果追加 stdout/stderr。
+
+**验证**：`test/tool.mjs` 增加递归 `assertNoUndefined` 覆盖 assess/validate/tasks/section；`test/deviations.mjs` 覆盖工具 resolve；全量 12 个测试文件通过。
+
+**踩坑（T11）**：新增 `sdd` 动作时，返回对象里不要留 `undefined`——用 `null` 或省略字段；副作用成功但输出非法时，DSH 会报错，模型看到的是失败。`test/tool.mjs` 的 `assertNoUndefined` 是这条约束的回归测试。
+
 

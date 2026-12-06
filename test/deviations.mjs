@@ -68,7 +68,14 @@ try {
   assert.equal(status.deviations.length, 2, 'status carries pending deviations');
   assert.match(tool.output.render({ action: 'status' }, status)[0].text, /未解决偏差 2 条/);
 
-  console.log('deviations: 20 assertions passed');
+  // Resolving through the tool must not leak `undefined` fields: DSH rejects them.
+  const resolvedViaTool = await tool.execute({ action: 'deviation', sub: 'resolve', id: 'D2' }, { agent });
+  assert.equal(resolvedViaTool.ok, true, 'resolve through the tool');
+  for (const [key, value] of Object.entries(resolvedViaTool)) {
+    assert.notEqual(value, undefined, `resolve output.${key} is undefined`);
+  }
+
+  console.log('deviations: 25 assertions passed');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }
