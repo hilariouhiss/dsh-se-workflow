@@ -47,7 +47,7 @@ const module = spec.factory((id) => {
   throw new Error(`unexpected require: ${id}`);
 });
 assert.ok(Array.isArray(module.inject), '提供 inject 服务列表');
-for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'remote', 'remote.workspaceFiles', 'sessions']) {
+for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'remote', 'remote.workspaceFiles']) {
   assert.ok(module.inject.includes(service), `inject 包含 ${service}`);
 }
 assert.equal(typeof module.apply, 'function', 'apply 存在');
@@ -270,26 +270,23 @@ assert.ok(panel, '注册工作流面板 body');
 assert.equal(panel.options.locale, 'seWorkflow', '面板注册声明 locale，槽位才会注入 t');
 const injected = panel.options.inject('session-1');
 assert.equal(injected.sessionId, 'session-1');
-const read = await injected.readState();
+const read = await injected.readState('C:/work');
 assert.equal(read.change.name, 'change-x', 'readState 解析状态快照');
 assert.equal(readPaths[0], 'C:/work/.sdd/sessions/session-1.json', '读 live cwd 的会话快照');
-injected.openReview('openspec/changes/x/spec.md');
+injected.openReview('C:/work', 'openspec/changes/x/spec.md');
 assert.deepEqual(openedResources, [
   'dsh-resource://file/session/session-1/C:/work/openspec/changes/x/spec.md',
 ]);
-const originalBinding = ctx.sessions.binding;
-ctx.sessions.binding = () => undefined;
 const fallbackRead = await injected.readState();
-assert.equal(fallbackRead.change.name, 'change-x', '无 binding 时回退到相对快照');
+assert.equal(fallbackRead.change.name, 'change-x', '无 live root 时回退到相对快照');
 assert.equal(readPaths.at(-1), '.sdd/sessions/session-1.json', '回退读取相对路径');
 openedResources.length = 0;
-injected.openReview('openspec/changes/x/spec.md');
+injected.openReview(undefined, 'openspec/changes/x/spec.md');
 assert.deepEqual(
   openedResources,
   ['dsh-resource://file/session/session-1/openspec/changes/x/spec.md'],
   '无 live root 时回退相对地址',
 );
-ctx.sessions.binding = originalBinding;
 const originalWorkspaceRead = ctx.remote.workspaceFiles.read;
 ctx.remote.workspaceFiles.read = async () => ({ ok: false, error: { code: 'NOT_FOUND' } });
 const idle = await injected.readState();
@@ -449,7 +446,7 @@ const autoProps = {
     review: { reason: '自动', path: 'auto.md' },
     autoOpenReview: true,
   }),
-  openReview: (path) => autoOpened.push(path),
+  openReview: (root, path) => autoOpened.push(path),
 };
 panel.component(autoProps);
 await new Promise((resolve) => setTimeout(resolve, 10));
@@ -486,6 +483,29 @@ delete globalThis.document;
 globalThis.setInterval = mockSetInterval;
 if (originalDocument !== undefined) globalThis.document = originalDocument;
 
+const projectionRoots = [];
+const projectionOpened = [];
+panel.component({
+  ...autoProps,
+  useProjection: (key) => {
+    assert.equal(key, 'workingDirectory');
+    return 'C:/hook';
+  },
+  readState: async (root) => {
+    projectionRoots.push(root);
+    return {
+      ...snapshot,
+      revision: 103,
+      review: { reason: '投影', path: 'proj.md' },
+      autoOpenReview: true,
+    };
+  },
+  openReview: (root, path) => projectionOpened.push({ root, path }),
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.deepEqual(projectionRoots, ['C:/hook'], 'panel reads the workingDirectory projection');
+assert.deepEqual(projectionOpened, [{ root: 'C:/hook', path: 'proj.md' }], 'auto-open carries the hook root');
+
 const noOpen = [];
 panel.component({
   ...autoProps,
@@ -495,7 +515,7 @@ panel.component({
     review: { reason: '不自动', path: 'no.md' },
     autoOpenReview: false,
   }),
-  openReview: (path) => noOpen.push(path),
+  openReview: (root, path) => noOpen.push(path),
 });
 await new Promise((resolve) => setTimeout(resolve, 10));
 assert.deepEqual(noOpen, [], '关闭自动打开时不打开');

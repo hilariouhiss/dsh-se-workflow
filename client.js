@@ -1156,15 +1156,18 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function WorkflowPanel({ t, readState, openReview }) {
+    function WorkflowPanel({ t, readState, openReview, useProjection }) {
       const [state, setState] = React.useState(undefined);
       const [error, setError] = React.useState(null);
+      const projection =
+        typeof useProjection === 'function' ? useProjection('workingDirectory') : undefined;
+      const root = typeof projection === 'string' && projection ? projection : null;
 
       React.useEffect(() => {
         let alive = true;
         const tick = async () => {
           try {
-            const next = await readState();
+            const next = await readState(root);
             if (!alive) return;
             if (next && next.error) {
               setError(next.error);
@@ -1175,7 +1178,7 @@ window.__ModuleLoader__.load({
                 const key = reviewKey(next);
                 if (key && !openedReviews.has(key) && typeof openReview === 'function') {
                   try {
-                    openReview(next.review.path);
+                    openReview(root, next.review.path);
                     openedReviews.add(key);
                   } catch (error) {
                     // 失败不写入去重集合，下一轮轮询会重试；只警告一次并保留
@@ -1217,9 +1220,10 @@ window.__ModuleLoader__.load({
             document.removeEventListener('visibilitychange', onVisibility);
           }
         };
-      }, [readState, openReview]);
+      }, [readState, openReview, root]);
 
-      return renderPanel(state, error, t, openReview);
+      const open = typeof openReview === 'function' ? (path) => openReview(root, path) : undefined;
+      return renderPanel(state, error, t, open);
     }
 
     return {
@@ -1230,7 +1234,6 @@ window.__ModuleLoader__.load({
         'locale',
         'remote',
         'remote.workspaceFiles',
-        'sessions',
       ],
       apply(ctx) {
         const t = ctx.locale.bind('seWorkflow');
@@ -1278,20 +1281,9 @@ window.__ModuleLoader__.load({
                   key: PANEL_ID,
                   locale: 'seWorkflow',
                   inject: (sessionId) => {
-                    const liveRoot = () => {
-                      try {
-                        const binding = ctx.sessions.binding(sessionId);
-                        const value = binding?.session.projections
-                          .faceOf('workingDirectory')
-                          .getSnapshot();
-                        return typeof value === 'string' && value ? value : null;
-                      } catch {
-                        return null;
-                      }
-                    };
                     return {
                       sessionId,
-                      openReview: (path) => {
+                      openReview: (root, path) => {
                         if (
                           !path ||
                           path.startsWith('/') ||
@@ -1301,20 +1293,18 @@ window.__ModuleLoader__.load({
                         ) {
                           throw new Error('非法待审路径');
                         }
-                        const root = liveRoot();
                         const target = root
-                          ? `${root.replace(/\\/g, '/')}/${path}`
+                          ? `${String(root).replace(/\\/g, '/')}/${path}`
                           : path;
                         ctx.sidebarRight.openResource(
                           `dsh-resource://file/session/${sessionId}/${target}`,
                         );
                       },
-                      readState: async () => {
-                        const root = liveRoot();
+                      readState: async (root) => {
                         const safeSession =
                           String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
                         const path = root
-                          ? `${root.replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
+                          ? `${String(root).replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
                           : `.sdd/sessions/${safeSession}.json`;
                         const result = await ctx.remote.workspaceFiles.read(
                           sessionId,
