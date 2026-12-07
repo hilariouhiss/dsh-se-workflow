@@ -261,10 +261,85 @@ assert.match(
   /panelLoading/,
   '无快照时显示加载提示',
 );
+
+// --- step model and vertical nodes ------------------------------------------
+assert.equal(typeof module.__test.deriveSteps, 'function', '提供 deriveSteps');
+const stepOf = (model, key) => model.steps.find((step) => step.key === key);
+const taskState = {
+  ...snapshot,
+  sections: { drafts: [], confirmed: [2] },
+  stage: 'red',
+  change: { name: 'change-x', done: 1, total: 3 },
+};
+const taskModel = module.__test.deriveSteps(taskState);
+assert.equal(taskModel.current, 'tasks');
+assert.equal(stepOf(taskModel, 'triage').status, 'done');
+assert.equal(stepOf(taskModel, 'spec').status, 'done');
+assert.equal(stepOf(taskModel, 'tasks').status, 'current');
+assert.equal(stepOf(taskModel, 'implement').status, 'pending');
+
+const draftModel = module.__test.deriveSteps(snapshot);
+assert.equal(draftModel.current, 'spec', '有草稿段时规格为当前');
+assert.equal(stepOf(draftModel, 'triage').status, 'done');
+assert.equal(stepOf(draftModel, 'spec').status, 'current');
+assert.equal(stepOf(draftModel, 'tasks').status, 'pending');
+
+const verifyState = {
+  ...snapshot,
+  sections: { drafts: [], confirmed: [2] },
+  stage: 'verify',
+  change: { name: 'change-x', done: 3, total: 3 },
+  evidence: { red: 1, green: 2, manual: 0 },
+  missing: ['validate'],
+};
+const verifyModel = module.__test.deriveSteps(verifyState);
+assert.equal(verifyModel.current, 'verify');
+assert.equal(stepOf(verifyModel, 'implement').status, 'done');
+assert.equal(stepOf(verifyModel, 'verify').status, 'current');
+assert.equal(stepOf(verifyModel, 'archive').status, 'pending');
+
+const archiveModel = module.__test.deriveSteps({ ...verifyState, missing: [] });
+assert.equal(archiveModel.current, 'archive');
+assert.equal(stepOf(archiveModel, 'verify').status, 'done');
+assert.equal(stepOf(archiveModel, 'archive').status, 'current');
+
+const quickModel = module.__test.deriveSteps({
+  ...snapshot,
+  tier: 's',
+  stage: 'quick',
+  sections: { drafts: [], confirmed: [] },
+  change: null,
+});
+assert.equal(quickModel.current, 'implement', 'S 挡直接进入实现');
+assert.equal(stepOf(quickModel, 'spec').status, 'skipped');
+assert.equal(stepOf(quickModel, 'tasks').status, 'skipped');
+
+const emptyModel = module.__test.deriveSteps({
+  ...snapshot,
+  tier: 'm',
+  stage: 'assess',
+  sections: { drafts: [], confirmed: [] },
+  change: null,
+});
+assert.equal(emptyModel.current, 'triage');
+assert.equal(stepOf(emptyModel, 'triage').status, 'current');
+
+const taskTree = module.__test.renderPanel(taskState, null, t, () => {});
+const taskNodes = findAll(taskTree, (node) => node.props?.['data-step']);
+assert.equal(taskNodes.length, 6, '渲染六个步骤节点');
+assert.equal(
+  taskNodes.find((node) => node.props['data-step'] === 'tasks').props['data-status'],
+  'current',
+);
+assert.match(JSON.stringify(taskTree), /1\/3/, '任务节点显示进度');
+assert.match(JSON.stringify(taskTree), /change-x/, '任务节点显示 change 名');
+assert.match(JSON.stringify(taskTree), /标准/, '头部显示自主挡位');
+assert.match(JSON.stringify(taskTree), /写实现/, '节点下方显示下一步');
+
 const styledPanel = JSON.stringify(module.__test.renderPanel(snapshot, null, t, () => {}));
 assert.match(styledPanel, /--dsw-alias-label-primary/, '面板使用 DSH 主题色 token');
 assert.match(styledPanel, /--dsw-radius-lg/, '面板使用 DSH 圆角 token');
-assert.match(styledPanel, /se-workflow-card/, '面板用卡片组织信息');
+assert.match(styledPanel, /se-workflow-step/, '面板用纵向步骤组织信息');
 assert.doesNotMatch(styledPanel, /#[0-9a-f]{3,8}\b/i, '面板不写死十六进制颜色');
 const manualOpened = [];
 const reviewTree = module.__test.renderPanel(snapshot, null, t, (path) => manualOpened.push(path));

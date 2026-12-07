@@ -20,6 +20,7 @@ window.__ModuleLoader__.load({
     const PANEL_KIND = 'se-workflow';
     const openedReviews = new Set();
     const warnedReviews = new Set();
+    const STEP_KEYS = ['triage', 'spec', 'tasks', 'implement', 'verify', 'archive'];
 
     const dictionaries = {
       zh: {
@@ -53,6 +54,18 @@ window.__ModuleLoader__.load({
         deviations: '偏差',
         review: '待审文档',
         open: '打开',
+        triage: '分诊',
+        spec: '规格',
+        tasks: '任务',
+        implement: '实现',
+        verify: '验证',
+        archive: '归档',
+        current: '当前',
+        skipped: '跳过',
+        noChange: '无进行中的 change',
+        noMissing: '无缺口',
+        archiveReady: '待归档',
+        archiveAfterVerify: '待验证后归档',
         on: '开',
         off: '关',
       },
@@ -87,6 +100,18 @@ window.__ModuleLoader__.load({
         deviations: 'Deviations',
         review: 'Awaiting review',
         open: 'Open',
+        triage: 'Triage',
+        spec: 'Spec',
+        tasks: 'Tasks',
+        implement: 'Implement',
+        verify: 'Verify',
+        archive: 'Archive',
+        current: 'Current',
+        skipped: 'Skipped',
+        noChange: 'No active change',
+        noMissing: 'No gaps',
+        archiveReady: 'Ready to archive',
+        archiveAfterVerify: 'Archive after verification',
         on: 'on',
         off: 'off',
       },
@@ -395,6 +420,97 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         line-height: 18px;
       }
+      .se-workflow-steps {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .se-workflow-step {
+        position: relative;
+        display: flex;
+        gap: 10px;
+        min-width: 0;
+        padding: 0 0 14px;
+      }
+      .se-workflow-step:last-child {
+        padding-bottom: 0;
+      }
+      .se-workflow-step::before {
+        content: '';
+        position: absolute;
+        left: 5px;
+        top: 15px;
+        bottom: 0;
+        width: 1px;
+        background: var(--dsw-alias-border-l3);
+      }
+      .se-workflow-step:last-child::before {
+        display: none;
+      }
+      .se-workflow-step-marker {
+        position: relative;
+        z-index: 1;
+        flex: none;
+        box-sizing: border-box;
+        width: 11px;
+        height: 11px;
+        margin-top: 4px;
+        border: 1.5px solid var(--dsw-alias-border-l2);
+        border-radius: 50%;
+        background: var(--dsw-alias-bg-layer-1);
+      }
+      .se-workflow-step[data-status='done'] .se-workflow-step-marker {
+        border-color: var(--dsw-alias-state-success-primary);
+        background: var(--dsw-alias-state-success-primary);
+      }
+      .se-workflow-step[data-status='current'] .se-workflow-step-marker {
+        border-color: var(--dsw-alias-state-business-primary);
+        background: var(--dsw-alias-state-business-primary);
+        box-shadow: 0 0 0 3px var(--dsw-alias-bg-layer-2);
+      }
+      .se-workflow-step[data-status='pending'] .se-workflow-step-marker {
+        opacity: 0.45;
+      }
+      .se-workflow-step[data-status='skipped'] .se-workflow-step-marker {
+        border-style: dashed;
+        opacity: 0.5;
+      }
+      .se-workflow-step-content {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        padding: 0 8px 8px;
+        border-radius: var(--dsw-radius-sm);
+      }
+      .se-workflow-step[data-status='current'] .se-workflow-step-content {
+        background: var(--dsw-alias-bg-layer-2);
+      }
+      .se-workflow-step-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .se-workflow-step-title {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+        color: var(--dsw-alias-label-primary);
+      }
+      .se-workflow-step[data-status='pending'] .se-workflow-step-title,
+      .se-workflow-step[data-status='skipped'] .se-workflow-step-title {
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .se-workflow-step-detail {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+        overflow-wrap: anywhere;
+      }
       .se-workflow-status {
         margin: 0;
         padding: 12px;
@@ -436,6 +552,88 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Derive the six-step progress model from a snapshot.
+     * @param {object} state - workflow snapshot.
+     * @returns {{ current: string, steps: Array<{ key: string, status: string }> }} model
+     */
+    function deriveSteps(state) {
+      const snapshot = state ?? {};
+      const sections = snapshot.sections ?? {};
+      const drafts = sections.drafts?.length ?? 0;
+      const confirmed = sections.confirmed?.length ?? 0;
+      const change = snapshot.change;
+      const total = change?.total ?? 0;
+      const done = change?.done ?? 0;
+      const evidence = snapshot.evidence ?? {};
+      const missing = snapshot.missing ?? [];
+      const tier = snapshot.tier;
+      const stage = snapshot.stage;
+
+      let current = 'triage';
+      if (tier === 's') {
+        current = 'implement';
+        if (stage === 'verify') current = 'verify';
+        if (change && total > 0 && done === total) {
+          current = evidence.green > 0 && missing.length === 0 ? 'archive' : 'verify';
+        }
+      } else if (drafts > 0) {
+        current = 'spec';
+      } else if (change && total > 0 && done < total) {
+        current = 'tasks';
+      } else if (change && total > 0 && done === total) {
+        current = evidence.green > 0 && missing.length === 0 ? 'archive' : 'verify';
+      } else if (stage === 'verify') {
+        current = 'verify';
+      } else if (stage === 'red' || stage === 'green' || stage === 'quick') {
+        current = 'implement';
+      } else if (confirmed > 0) {
+        current = 'tasks';
+      }
+
+      const currentIndex = STEP_KEYS.indexOf(current);
+      const steps = STEP_KEYS.map((key, index) => {
+        let status;
+        if (tier === 's' && (key === 'spec' || key === 'tasks')) status = 'skipped';
+        else if (index < currentIndex) status = 'done';
+        else if (index === currentIndex) status = 'current';
+        else status = 'pending';
+        return { key, status };
+      });
+      return { current, steps };
+    }
+
+    /**
+     * One line of detail for a step node.
+     * @param {string} key - step key.
+     * @param {object} state - workflow snapshot.
+     * @param {{ current: string, steps: Array<object> }} model - step model.
+     * @param {(key: string) => string} t - locale lookup.
+     * @returns {string} detail
+     */
+    function stepDetail(key, state, model, t) {
+      const change = state.change;
+      const sections = state.sections ?? {};
+      const evidence = state.evidence ?? {};
+      const missing = state.missing ?? [];
+      switch (key) {
+        case 'triage':
+          return `${t('tier')} ${state.tierName ?? state.tier ?? '-'}`;
+        case 'spec':
+          return `${sections.confirmed?.length ?? 0} ${t('confirmed')} · ${sections.drafts?.length ?? 0} ${t('draft')}`;
+        case 'tasks':
+          return change ? `${change.name} · ${change.done}/${change.total}` : t('noChange');
+        case 'implement':
+          return `${t('red')} ${evidence.red ?? 0} · ${t('green')} ${evidence.green ?? 0}`;
+        case 'verify':
+          return missing.length ? `${t('missing')} ${missing.join('、')}` : t('noMissing');
+        case 'archive':
+          return model.current === 'archive' ? t('archiveReady') : change ? t('archiveAfterVerify') : t('noChange');
+        default:
+          return '';
+      }
+    }
+
+    /**
      * Render one workflow snapshot (or loading/error state).
      * @param {object | null | undefined} state - snapshot value.
      * @param {string | null} error - read failure.
@@ -451,85 +649,45 @@ window.__ModuleLoader__.load({
         return panelShell(t, [], h('p', { className: 'se-workflow-status' }, t('panelLoading')));
       }
 
-      const evidence = state.evidence ?? {};
-      const change = state.change;
-      const sections = state.sections ?? {};
-      const total = change?.total ?? 0;
-      const done = change?.done ?? 0;
-      const percent = total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0;
+      const stepModel = deriveSteps(state);
       const badges = [];
       if (state.tierName ?? state.tier) badges.push(panelBadge(state.tierName ?? state.tier, 'neutral'));
       if (state.stage) badges.push(panelBadge(state.stage, 'business'));
+      if (state.autonomyLabel ?? state.autonomy) {
+        badges.push(panelBadge(state.autonomyLabel ?? state.autonomy, 'neutral'));
+      }
 
-      const overview = h(
-        'div',
-        { className: 'se-workflow-card', key: 'overview' },
-        panelRow(t('autonomy'), state.autonomyLabel ?? state.autonomy ?? '-'),
-        state.next
-          ? h(
+      const stepList = h(
+        'ol',
+        { className: 'se-workflow-steps', 'data-current-step': stepModel.current },
+        ...stepModel.steps.map((step) =>
+          h(
+            'li',
+            {
+              key: step.key,
+              className: 'se-workflow-step',
+              'data-step': step.key,
+              'data-status': step.status,
+            },
+            h('span', {
+              className: 'se-workflow-step-marker',
+              'data-status': step.status,
+              'aria-hidden': true,
+            }),
+            h(
               'div',
-              { className: 'se-workflow-next' },
-              h('span', { className: 'se-workflow-next-label' }, t('next')),
-              h('span', null, state.next),
-            )
-          : null,
-      );
-
-      const evidenceCard = h(
-        'div',
-        { className: 'se-workflow-card', key: 'evidence' },
-        h('div', { className: 'se-workflow-section-title' }, t('evidence')),
-        h(
-          'div',
-          { className: 'se-workflow-badges' },
-          h(
-            'span',
-            { className: 'se-workflow-badge', 'data-tone': 'error' },
-            h('span', { className: 'se-workflow-dot' }),
-            `${t('red')} ${evidence.red ?? 0}`,
-          ),
-          h(
-            'span',
-            { className: 'se-workflow-badge', 'data-tone': 'success' },
-            h('span', { className: 'se-workflow-dot' }),
-            `${t('green')} ${evidence.green ?? 0}`,
-          ),
-          h(
-            'span',
-            { className: 'se-workflow-badge' },
-            h('span', { className: 'se-workflow-dot' }),
-            `${t('manual')} ${evidence.manual ?? 0}`,
+              { className: 'se-workflow-step-content' },
+              h(
+                'div',
+                { className: 'se-workflow-step-head' },
+                h('span', { className: 'se-workflow-step-title' }, t(step.key)),
+                step.status === 'current' ? panelBadge(t('current'), 'business') : null,
+                step.status === 'skipped' ? panelBadge(t('skipped'), 'neutral') : null,
+              ),
+              h('div', { className: 'se-workflow-step-detail' }, stepDetail(step.key, state, stepModel, t)),
+            ),
           ),
         ),
-        state.missing?.length ? panelRow(t('missing'), state.missing.join('、')) : null,
-      );
-
-      const changeCard = h(
-        'div',
-        { className: 'se-workflow-card', key: 'change' },
-        h(
-          'div',
-          { className: 'se-workflow-card-head' },
-          h('span', { className: 'se-workflow-section-title' }, t('change')),
-          h('span', { className: 'se-workflow-meta' }, `${done}/${total}`),
-        ),
-        change ? panelRow(t('change'), change.name) : panelRow(t('change'), '-'),
-        h(
-          'div',
-          {
-            className: 'se-workflow-progress',
-            role: 'progressbar',
-            'aria-valuemin': 0,
-            'aria-valuemax': total,
-            'aria-valuenow': done,
-          },
-          h('span', { style: { width: `${percent}%` } }),
-        ),
-        panelRow(
-          t('sections'),
-          `${t('draft')} ${sections.drafts?.length ?? 0} · ${t('confirmed')} ${sections.confirmed?.length ?? 0}`,
-        ),
-        state.deviations?.length ? panelRow(t('deviations'), String(state.deviations.length)) : null,
       );
 
       const reviewCard = state.review
@@ -558,6 +716,15 @@ window.__ModuleLoader__.load({
           )
         : null;
 
+      const nextLine = state.next
+        ? h(
+            'div',
+            { className: 'se-workflow-next' },
+            h('span', { className: 'se-workflow-next-label' }, t('next')),
+            h('span', null, state.next),
+          )
+        : null;
+
       const footer = h(
         'div',
         { className: 'se-workflow-footer' },
@@ -568,7 +735,7 @@ window.__ModuleLoader__.load({
         ),
       );
 
-      return panelShell(t, badges, [overview, evidenceCard, changeCard, reviewCard], footer);
+      return panelShell(t, badges, [stepList, nextLine, reviewCard], footer);
     }
 
     /**
@@ -749,7 +916,7 @@ window.__ModuleLoader__.load({
           'se-workflow: config page',
         );
       },
-      __test: { PANEL_ID, PANEL_KIND, renderPanel, reviewKey },
+      __test: { PANEL_ID, PANEL_KIND, renderPanel, reviewKey, deriveSteps },
     };
   },
 });
