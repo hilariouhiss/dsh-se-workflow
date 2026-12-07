@@ -781,8 +781,9 @@ window.__ModuleLoader__.load({
       }
       .se-workflow-guide-main {
         display: flex;
-        flex-direction: column;
-        gap: 2px;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 10px;
         min-width: 0;
         padding: 0;
         border: 0;
@@ -791,6 +792,24 @@ window.__ModuleLoader__.load({
         font: inherit;
         text-align: left;
         cursor: pointer;
+      }
+      .se-workflow-guide-icon {
+        display: block;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        margin-top: 1px;
+      }
+      .se-workflow-guide-icon svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .se-workflow-guide-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
       }
       .se-workflow-guide-title {
         font-size: 13px;
@@ -807,6 +826,18 @@ window.__ModuleLoader__.load({
         outline-offset: 2px;
       }
     `;
+
+    // The plugin icon, inlined so the guide card needs no asset URL.
+    const GUIDE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1f2a44"/>
+  <path d="M14 46V18" stroke="#5ee0b0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M14 46h36" stroke="#5ee0b0" stroke-width="3" stroke-linecap="round"/>
+  <rect x="19" y="30" width="8" height="12" rx="2" fill="#5ee0b0" opacity="0.55"/>
+  <rect x="30" y="22" width="8" height="20" rx="2" fill="#5ee0b0" opacity="0.78"/>
+  <rect x="41" y="14" width="8" height="28" rx="2" fill="#5ee0b0"/>
+  <circle cx="19" cy="20" r="3" fill="#ffd166"/>
+  <path d="M19 20l7-6 6 4 8-8" stroke="#ffd166" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
 
     function panelBadge(text, tone) {
       return h('span', { className: 'se-workflow-badge', 'data-tone': tone }, text);
@@ -853,8 +884,17 @@ window.__ModuleLoader__.load({
             onClick: open,
             'aria-label': description ? `${title} ${description}` : title,
           },
-          h('span', { className: 'se-workflow-guide-title' }, title),
-          description ? h('span', { className: 'se-workflow-guide-desc' }, description) : null,
+          h('span', {
+            className: 'se-workflow-guide-icon',
+            'aria-hidden': true,
+            dangerouslySetInnerHTML: { __html: GUIDE_ICON },
+          }),
+          h(
+            'span',
+            { className: 'se-workflow-guide-copy' },
+            h('span', { className: 'se-workflow-guide-title' }, title),
+            description ? h('span', { className: 'se-workflow-guide-desc' }, description) : null,
+          ),
         ),
       );
     }

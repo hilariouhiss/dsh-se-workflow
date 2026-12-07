@@ -251,6 +251,7 @@ assert.ok(guideButton, 'guide 卡片有打开按钮');
 guideButton.props.onClick();
 assert.deepEqual(guideOpened, [{ kind: 'se-workflow', options: { replaceTab: true } }]);
 assert.match(JSON.stringify(guideTree), /SDD 工作流/, 'guide 卡片显示标题');
+assert.match(JSON.stringify(guideTree), /se-workflow-guide-icon/, 'guide 卡片渲染插件图标');
 
 // --- workflow panel type, body, and data read --------------------------------
 assert.ok(module.__test, '提供测试用纯函数');
