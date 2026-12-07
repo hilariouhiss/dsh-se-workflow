@@ -44,7 +44,7 @@
 
 ### T5 · Client 骨架与加载
 
-- [ ] T5 Client 骨架与加载
+- [x] T5 Client 骨架与加载
 - 文件: package.json, client.js, test/client.mjs
 - 动作: `package.json` 增加 `dsh.client`（web、immediately）与 client 导出；新增 `client.js` 用模块加载器注册；测试用假 `window.__ModuleLoader__` 加载并断言 id、inject、注册槽位
 - 完成标准: `node test/client.mjs` 且 `node --check client.js`

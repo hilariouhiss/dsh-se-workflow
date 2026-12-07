@@ -61,7 +61,7 @@ Host 每次 `sdd` 动作后组装 `{ version, revision, updatedAt, root, session
 - 右侧栏页签类型 `se-workflow` + `sidebar.right.pane.tab` 主体：卡片（挡位/阶段/证据/缺口/下一步）、change/段/任务、偏差、待审列表；面板挂载时每 1 秒读一次 .sdd/state.json，卸载即停。
 - 右侧栏“+”的 guide 入口打开面板；配置页也放一个“打开工作流面板”按钮。
 
-读取文件与打开文档的具体 Client 服务名（`workspaceFiles` / `fileAddressFor` 的可注入形式）在第一批结束时用一个只读探针确认；若不可注入，降级为面板只读配置页可见的摘要，自动打开改为“点击列表项打开”（仍走 `openResource`）。
+探针结论（T5 开始前，读安装源码）：client 插件可注入 `remote` / `remote.workspaceFiles`，用 `ctx.remote.workspaceFiles.read(sessionId, path, { offset }, signal)` 读取；页签 body 的 `ctx.slots.register(..., inject: (sessionId, actions) => ...)` 直接拿到 sessionId。`fileAddressFor` 来自 @deepseek-ai/dsh-util-workspace-path；第三方 client 能否导入尚未验证，T7 若不可导入就按 dsh-resource://file/session/<sessionId>/<absolute path> 构造并手验。
 
 ### D6. 自动打开去重与开关
 
@@ -84,4 +84,4 @@ Client 记住已打开的 `(path, revision)` 集合；仅当 `autoOpenReview` �
 
 ## Open Questions
 
-- Client 到底用哪个服务读工作区文件、用哪个 helper 构造 `dsh-resource` 地址：T5 开始前用一个只读探针回答（不改规格与任务拆分）。`autoOpenReview` 已写入快照，面板不需要回读行配置这一点已确定。
+- 地址 helper 能否从第三方 client 导入：T7 用实现验证；不影响任务拆分。
