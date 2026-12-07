@@ -59,7 +59,7 @@
 - **WHEN** 用户把挡位从 `standard` 改为 `delegated` 后运行 `sdd status`
 - **THEN** 技能说明与 `status` 的停点都按 `delegated` 执行
 
-<!-- sdd:section id=2 status=draft -->
+<!-- sdd:section id=2 status=confirmed -->
 
 ### Requirement: 配置页
 
