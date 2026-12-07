@@ -338,10 +338,12 @@ assert.equal(idleModel.current, 'triage', '空闲时回到分诊');
 assert.equal(stepOf(idleModel, 'verify').status, 'pending');
 const idleTree = module.__test.renderPanel(idleState, null, t, () => {});
 const idleNodes = findAll(idleTree, (node) => node.props?.['data-step']);
-assert.equal(
-  idleNodes.find((node) => node.props['data-step'] === 'triage').props['data-status'],
-  'current',
-);
+assert.equal(idleNodes.length, 1, '空闲只渲染一个节点，不进入六步流程');
+assert.equal(idleNodes[0].props['data-step'], 'triage');
+assert.equal(idleNodes[0].props['data-status'], 'waiting');
+assert.match(JSON.stringify(idleTree), /data-idle/, '空闲态有独立标记');
+assert.match(JSON.stringify(idleTree), /waitingTriage/, '头部显示等待分诊');
+assert.doesNotMatch(JSON.stringify(idleTree), /data-current-step/, '空闲不渲染六步列表');
 assert.match(JSON.stringify(idleTree), /idleHint/, '空闲时显示没有进行中的 change');
 assert.doesNotMatch(JSON.stringify(idleTree), /跑完整测试/, '不显示上一轮的 archive 提示');
 
@@ -354,8 +356,9 @@ assert.equal(
 );
 assert.match(JSON.stringify(taskTree), /1\/3/, '任务节点显示进度');
 assert.match(JSON.stringify(taskTree), /change-x/, '任务节点显示 change 名');
-assert.match(JSON.stringify(taskTree), /标准/, '头部显示自主挡位');
-assert.match(JSON.stringify(taskTree), /写实现/, '节点下方显示下一步');
+assert.match(JSON.stringify(taskTree), /tier M/, '挡位 badge 带标签');
+assert.match(JSON.stringify(taskTree), /stage stageRed/, '阶段 badge 带本地化标签');
+assert.match(JSON.stringify(taskTree), /autonomyShort 标准/, '自主 badge 带标签');
 
 const styledPanel = JSON.stringify(module.__test.renderPanel(snapshot, null, t, () => {}));
 assert.match(styledPanel, /--dsw-alias-label-primary/, '面板使用 DSH 主题色 token');

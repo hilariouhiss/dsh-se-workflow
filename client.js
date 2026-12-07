@@ -21,6 +21,13 @@ window.__ModuleLoader__.load({
     const openedReviews = new Set();
     const warnedReviews = new Set();
     const STEP_KEYS = ['triage', 'spec', 'tasks', 'implement', 'verify', 'archive'];
+    const STAGE_LABELS = {
+      assess: 'stageAssess',
+      red: 'stageRed',
+      green: 'stageGreen',
+      verify: 'stageVerify',
+      quick: 'stageQuick',
+    };
 
     const dictionaries = {
       zh: {
@@ -56,6 +63,13 @@ window.__ModuleLoader__.load({
         open: '打开',
         idle: '空闲',
         idleHint: '没有进行中的 change；有新需求先 sdd status。',
+        waitingTriage: '等待分诊',
+        autonomyShort: '自主',
+        stageAssess: '影响面',
+        stageRed: '红测试',
+        stageGreen: '绿测试',
+        stageVerify: '验证',
+        stageQuick: '小修',
         triage: '分诊',
         spec: '规格',
         tasks: '任务',
@@ -104,6 +118,13 @@ window.__ModuleLoader__.load({
         open: 'Open',
         idle: 'Idle',
         idleHint: 'No active change; run sdd status when a new request starts.',
+        waitingTriage: 'Waiting at triage',
+        autonomyShort: 'Autonomy',
+        stageAssess: 'Impact',
+        stageRed: 'Red test',
+        stageGreen: 'Green test',
+        stageVerify: 'Verify',
+        stageQuick: 'Quick fix',
         triage: 'Triage',
         spec: 'Spec',
         tasks: 'Tasks',
@@ -481,6 +502,16 @@ window.__ModuleLoader__.load({
         border-style: dashed;
         opacity: 0.5;
       }
+      .se-workflow-step-marker[data-status='waiting'] {
+        border-style: dashed;
+        opacity: 0.55;
+      }
+      .se-workflow-idle {
+        display: flex;
+        gap: 10px;
+        min-width: 0;
+        padding: 2px 0 4px;
+      }
       .se-workflow-step-content {
         display: flex;
         flex: 1 1 auto;
@@ -553,6 +584,16 @@ window.__ModuleLoader__.load({
         h('div', { className: 'se-workflow-scroll' }, ...(Array.isArray(content) ? content : [content])),
         footer ?? null,
       );
+    }
+
+    /**
+     * Human label for a coarse workflow stage.
+     * @param {string} stage - raw stage name.
+     * @param {(key: string) => string} t - locale lookup.
+     * @returns {string} label
+     */
+    function stageLabel(stage, t) {
+      return t(STAGE_LABELS[stage] ?? stage);
     }
 
     /**
@@ -661,11 +702,15 @@ window.__ModuleLoader__.load({
       const stepModel = deriveSteps(state);
       const idle = stepModel.idle;
       const badges = [];
-      if (state.tierName ?? state.tier) badges.push(panelBadge(state.tierName ?? state.tier, 'neutral'));
-      if (state.stage && !idle) badges.push(panelBadge(state.stage, 'business'));
-      if (idle) badges.push(panelBadge(t('idle'), 'neutral'));
+      if (state.tierName ?? state.tier) {
+        badges.push(panelBadge(`${t('tier')} ${state.tierName ?? state.tier}`, 'neutral'));
+      }
+      if (state.stage && !idle) {
+        badges.push(panelBadge(`${t('stage')} ${stageLabel(state.stage, t)}`, 'business'));
+      }
+      if (idle) badges.push(panelBadge(t('waitingTriage'), 'neutral'));
       if (state.autonomyLabel ?? state.autonomy) {
-        badges.push(panelBadge(state.autonomyLabel ?? state.autonomy, 'neutral'));
+        badges.push(panelBadge(`${t('autonomyShort')} ${state.autonomyLabel ?? state.autonomy}`, 'neutral'));
       }
 
       const stepList = h(
@@ -698,6 +743,31 @@ window.__ModuleLoader__.load({
               h('div', { className: 'se-workflow-step-detail' }, stepDetail(step.key, state, stepModel, t)),
             ),
           ),
+        ),
+      );
+
+      const idleNode = h(
+        'div',
+        {
+          className: 'se-workflow-idle',
+          'data-idle': true,
+          'data-step': 'triage',
+          'data-status': 'waiting',
+        },
+        h('span', {
+          className: 'se-workflow-step-marker',
+          'data-status': 'waiting',
+          'aria-hidden': true,
+        }),
+        h(
+          'div',
+          { className: 'se-workflow-step-content' },
+          h(
+            'div',
+            { className: 'se-workflow-step-head' },
+            h('span', { className: 'se-workflow-step-title' }, t('triage')),
+          ),
+          h('div', { className: 'se-workflow-step-detail' }, t('idleHint')),
         ),
       );
 
@@ -753,7 +823,7 @@ window.__ModuleLoader__.load({
         ),
       );
 
-      return panelShell(t, badges, [stepList, nextLine, reviewCard], footer);
+      return panelShell(t, badges, idle ? [idleNode, reviewCard] : [stepList, nextLine, reviewCard], footer);
     }
 
     /**
