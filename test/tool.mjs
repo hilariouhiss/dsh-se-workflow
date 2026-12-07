@@ -6,7 +6,7 @@ import { beginTurn, stateOf } from '../lib/state.js';
 const ROOT = process.argv[2];
 assert.ok(ROOT, 'pass the scratch project root as argv[2]');
 
-const ctx = { tools: { definitions: () => [{ name: 'mcp__codegraph__explore' }, { name: 'sdd' }] } };
+const ctx = { tools: { getAll: () => [{ name: 'mcp__codegraph__explore' }, { name: 'sdd' }] } };
 const config = {
   enforce: 'warn',
   tiers: { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 },

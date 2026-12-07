@@ -1,12 +1,14 @@
 # dsh-se-workflow: one Host row plus the codegraph MCP client row.
 #
-# The MCP command is an absolute `node` call into the profile's own copy of the
-# codegraph shim. A bare `codegraph` would need the profile's `node_modules/.bin`
-# on the Host process PATH, which the running profile does not export — this is
-# the same reason `codegraph install` alone does not connect here.
+# The MCP command is an absolute `node` call into the codegraph shim shipped
+# with this checkout's dependencies. The profile's top-level node_modules does
+# not contain a hoisted codegraph copy, and a bare `codegraph` would need the
+# profile's `node_modules/.bin` on the Host process PATH — this is the same
+# reason `codegraph install` alone does not connect here.
 #
-# If you move this profile, or `codegraph install` already wired DSH, set this
-# second row to `disabled: true` and let the other entry own the connection.
+# If you move this workspace, update the shim path below; if `codegraph install`
+# already wired DSH, set this second row to `disabled: true` and let the other
+# entry own the connection.
 - insert:
     - id: se-workflow
       name: '@local/dsh-se-workflow'
@@ -19,10 +21,9 @@
         transport: stdio
         command: node
         args:
-          - C:/Users/hiss/.dsh/profiles/web/node_modules/@colbymchenry/codegraph/npm-shim.js
+          - C:/Users/hiss/Documents/deepseek-harness/default-workspace/dsh-se-workflow/node_modules/@colbymchenry/codegraph/npm-shim.js
           - serve
           - --mcp
           - --no-telemetry
         failOnStartupError: false
-
 

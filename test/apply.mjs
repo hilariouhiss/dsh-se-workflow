@@ -34,7 +34,7 @@ const ctx = {
       registeredTools.push(definition);
       return () => {};
     },
-    definitions: () => [
+    getAll: () => [
       { name: 'mcp__codegraph__explore' },
       ...registeredTools.map((definition) => ({ name: definition.name })),
     ],
