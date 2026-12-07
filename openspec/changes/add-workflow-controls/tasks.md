@@ -34,7 +34,7 @@
 
 ### T4 · 接入 sdd 工具
 
-- [ ] T4 接入 sdd 工具
+- [x] T4 接入 sdd 工具
 - 文件: lib/tool.js, test/state-file.mjs, test/integration.mjs
 - 动作: 每个 `sdd` 动作成功后写快照，失败把 `snapshotError` 附在结果上；`status` 文本包含挡位与停点；列表/详情的正常返回不受写盘失败影响；集成测试用临时项目根验证
 - 完成标准: `node test/state-file.mjs` 且 `node test/integration.mjs`

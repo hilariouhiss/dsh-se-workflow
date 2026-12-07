@@ -6,6 +6,9 @@ import { tmpdir } from 'node:os';
 
 import { addDeviation } from '../lib/deviations.js';
 import { buildSnapshot, deriveReview, readSnapshot, writeSnapshot } from '../lib/state-file.js';
+import { beginTurn } from '../lib/state.js';
+import { createSddTool } from '../lib/tool.js';
+import { resolveConfig } from '../index.js';
 
 const status = {
   tier: 'm',
@@ -105,6 +108,44 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   const spec = join(root, 'openspec', 'changes', 'x', 'specs', 'cap', 'spec.md');
   writeFileSync(spec, '<!-- sdd:section id=1 status=confirmed -->\n## ADDED Requirements\n', 'utf8');
   assert.equal(deriveReview(root), null);
+  rmSync(root, { recursive: true, force: true });
+}
+
+// 7) sdd 工具每次动作写快照；写盘失败时结果仍成功并带 snapshotError。
+{
+  const root = project();
+  const agent = { id: 'snapshot-agent' };
+  const state = beginTurn(agent, 1, '给列表加筛选');
+  const tool = createSddTool({
+    ctx: { tools: { definitions: () => [] } },
+    config: resolveConfig({}),
+    rootOf: async () => root,
+    stateOf: () => state,
+  });
+  const result = await tool.execute({ action: 'status' }, { agent });
+  assert.equal(result.ok, true);
+  assert.equal(result.autonomy, 'standard', 'status 带挡位');
+  const snapshot = readSnapshot(root);
+  assert.ok(snapshot, '工具写入快照');
+  assert.equal(snapshot.tier, state.tier);
+  assert.equal(snapshot.review.kind, 'spec-section');
+  rmSync(root, { recursive: true, force: true });
+}
+
+{
+  const root = mkdtempSync(join(tmpdir(), 'sdd-state-blocked-'));
+  writeFileSync(join(root, '.sdd'), 'not a directory', 'utf8');
+  const agent = { id: 'snapshot-blocked' };
+  const state = beginTurn(agent, 1, '改个 typo');
+  const tool = createSddTool({
+    ctx: { tools: { definitions: () => [] } },
+    config: resolveConfig({}),
+    rootOf: async () => root,
+    stateOf: () => state,
+  });
+  const result = await tool.execute({ action: 'status' }, { agent });
+  assert.equal(result.ok, true, '写盘失败不影响工具结果');
+  assert.ok(result.snapshotError, '结果带 snapshotError');
   rmSync(root, { recursive: true, force: true });
 }
 

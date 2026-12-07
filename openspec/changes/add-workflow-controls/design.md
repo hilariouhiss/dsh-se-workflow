@@ -41,7 +41,7 @@
 
 ### D3. 状态快照写 .sdd/state.json
 
-Host 每次 `sdd` 动作后组装 `{ version, revision, updatedAt, root, sessionId?, autonomy, tier, stage, evidence, gates, missing, next, change, deviations, review }`，先写临时文件再 rename；失败时在工具结果加 `snapshotError`，不影响其余结果。`revision` 每次成功写入 +1；`review` 只保留当前最需要用户看的一条（spec 段 > tasks > material 偏差）。
+Host 每次 `sdd` 动作后组装 `{ version, revision, updatedAt, root, sessionId?, autonomy, tier, stage, evidence, gates, missing, next, change, deviations, review }`，先写临时文件再 rename；失败时在工具结果加 `snapshotError`，不影响其余结果。`revision` 只在快照内容变化时 +1（`updatedAt` 不参与比较），这样面板轮询不会把同一份待审文档反复打开。`review` 只保留当前最需要用户看的一条（spec 段 > tasks > material 偏差）。
 
 替代方案：session projection + `wire.view`。被否（本批）：需要把文件派生状态折进事件 fold，改动面大于收益；轮询 1 秒在面板可见时才发生，成本可控。
 
