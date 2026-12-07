@@ -18,7 +18,7 @@ whenToUse: 准备回复"已完成/已修复/可以了"，或准备 archive chang
 
 ## 归档
 
-只有 1–6 全过才 `sdd action=archive name=<change>`。
+只有 1–7 全过才 `sdd action=archive name=<change>`。
 归档前把 spec 的变化合并回 `openspec/specs/`——归档不是移文件，是让真相更新。
 
 ## 报告怎么写

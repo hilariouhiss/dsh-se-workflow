@@ -1,6 +1,6 @@
 # Tasks · add-workflow-controls
 
-> 两批：Host 行为（T1–T4）→ Client UI 与自动打开（T5–T8）。每批结束跑该批完成标准并停下验收；依赖关系见各任务。
+> Host 行为（T1–T4）→ Client UI、确认规则与收尾（T5–T10）。每批结束跑该批完成标准并停下验收；依赖关系见各任务。
 
 ### T1 · 配置字段与校验
 
@@ -55,8 +55,8 @@
 ### T6 · 配置页
 
 - [x] T6 配置页
-- 文件: client.js, locale/zh.json, locale/en.json, test/client.mjs
-- 动作: 注册 `plugins.row.config`，key 为 `@local/dsh-se-workflow#se-workflow`；渲染挡位单选与自动打开开关；保存调用 owner `form.mutate`；拿不到 `form` 时显示只读与 YAML 提示；补中英文案与测试
+- 文件: client.js, test/client.mjs
+- 动作: 注册 `plugins.row.config`，key 为 `@local/dsh-se-workflow#se-workflow`；渲染挡位单选与自动打开开关；保存调用 owner `form.mutate`；拿不到 `form` 时显示只读与 YAML 提示；字典内联在 client.js；补测试
 - 完成标准: `node test/client.mjs`
 - 依赖: T5
 - 预期挡位: M
@@ -75,8 +75,8 @@
 ### T8 · 自动打开与收尾
 
 - [x] T8 自动打开与收尾
-- 文件: client.js, docs/DETAIL.md, docs/PLAN.md, locale/zh.json, locale/en.json, package.json, test/client.mjs
-- 动作: 对新的 `(path, revision)` review 用文档预览打开并去重；`autoOpenReview` 关闭时只显示列表；更新 DETAIL 与插件描述；升版本（0.5.0）；打包并安装后手验新会话
+- 文件: client.js, docs/DETAIL.md, docs/PLAN.md, locale/zh.json, locale/en.json, test/client.mjs
+- 动作: 对新的 `(path, revision)` review 用文档预览打开并去重；`autoOpenReview` 关闭时只显示列表；更新 DETAIL/PLAN/插件描述；版本 0.5.0 已在 c61dca2；安装后手验新会话
 - 完成标准: `node test/client.mjs` 且安装后新会话能看到配置页与“SDD 工作流”页签
 - 依赖: T6, T7
 - 预期挡位: M
@@ -95,9 +95,9 @@
 ### T10 · 本地 link 安装的 CLI 解析
 
 - [x] T10 本地 link 安装的 CLI 解析
-- 文件: lib/doctor.js
-- 动作: `resolveCli` 先查插件包内 node_modules/.bin（本地目录安装时 openspec/codegraph 依赖在这里），再查 profile 的 .bin；tarball 安装仍走 profile 回退
-- 完成标准: `node test/actions.mjs`
+- 文件: lib/doctor.js, test/cli.mjs
+- 动作: `resolveCli` 先查插件包内 node_modules/.bin（本地目录安装时 openspec/codegraph 依赖在这里），再查 profile 的 .bin；tarball 安装仍走 profile 回退；补 `resolveCli` 断言
+- 完成标准: `node test/cli.mjs` 且 `node test/actions.mjs`
 - 依赖: 无
 - 预期挡位: S
 - 回滚: 恢复 `roots = [OWN_BIN]`

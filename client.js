@@ -18,7 +18,6 @@ window.__ModuleLoader__.load({
     const AUTONOMY = ['supervised', 'standard', 'delegated'];
     const PANEL_ID = '@local/dsh-se-workflow/workflow-panel';
     const PANEL_KIND = 'se-workflow';
-    let openPanel = () => {};
     const openedReviews = new Set();
 
     const dictionaries = {
@@ -31,7 +30,8 @@ window.__ModuleLoader__.load({
         autoOpen: '自动打开待审文档',
         save: '保存',
         saved: '已保存',
-        failed: '保存失败，草稿已保留',
+        failed: '保存失败',
+        rejected: '宿主拒绝写入（可能被更高层配置覆盖）',
         readonly: '当前宿主未提供可写的配置表单',
         readonlyHint: '可以修改 profile 的 cordis.patch.yml 中 se-workflow 行的 config。',
         openPanel: '打开工作流面板',
@@ -47,6 +47,8 @@ window.__ModuleLoader__.load({
         sections: 'spec 段',
         deviations: '偏差',
         review: '待审文档',
+        open: '打开',
+        autoOpenFailed: '自动打开失败，可手动打开',
         on: '开',
         off: '关',
       },
@@ -59,7 +61,8 @@ window.__ModuleLoader__.load({
         autoOpen: 'Open documents awaiting review automatically',
         save: 'Save',
         saved: 'Saved',
-        failed: 'Save failed; your draft is kept',
+        failed: 'Save failed',
+        rejected: 'The host rejected the write (a higher layer may override it)',
         readonly: 'This host provides no writable configuration form',
         readonlyHint: 'Edit the se-workflow row config in the profile cordis.patch.yml.',
         openPanel: 'Open the workflow panel',
@@ -75,6 +78,8 @@ window.__ModuleLoader__.load({
         sections: 'Spec sections',
         deviations: 'Deviations',
         review: 'Awaiting review',
+        open: 'Open',
+        autoOpenFailed: 'Auto-open failed; use Open',
         on: 'on',
         off: 'off',
       },
@@ -124,9 +129,10 @@ window.__ModuleLoader__.load({
       const save = async () => {
         try {
           const accepted = await form.mutate(configOps(draft), form.state.revision);
-          setStatus(accepted ? t('saved') : t('failed'));
-        } catch {
-          setStatus(t('failed'));
+          setStatus(accepted ? t('saved') : t('rejected'));
+        } catch (error) {
+          const reason = error && error.message ? error.message : String(error);
+          setStatus(`${t('failed')}：${reason}`);
         }
       };
 
@@ -172,7 +178,6 @@ window.__ModuleLoader__.load({
           'div',
           { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
           h('button', { type: 'button', onClick: save }, t('save')),
-          h('button', { type: 'button', onClick: () => openPanel() }, t('openPanel')),
           status ? h('span', { role: 'status' }, status) : null,
         ),
       );
@@ -183,9 +188,10 @@ window.__ModuleLoader__.load({
      * @param {object | null | undefined} state - snapshot value.
      * @param {string | null} error - read failure.
      * @param {(key: string) => string} t - locale lookup.
+     * @param {(path: string) => void} openReview - manual document opener.
      * @returns {object} React element
      */
-    function renderPanel(state, error, t) {
+    function renderPanel(state, error, t, openReview) {
       if (error) return h('div', null, h('p', null, `${t('panelError')}：${error}`));
       if (!state) return h('p', null, t('panelLoading'));
 
@@ -205,7 +211,22 @@ window.__ModuleLoader__.load({
         h('p', null, `${t('sections')} draft ${sections.drafts?.length ?? 0} / confirmed ${sections.confirmed?.length ?? 0}`),
         state.deviations?.length ? h('p', null, `${t('deviations')} ${state.deviations.length}`) : null,
         state.review
-          ? h('p', null, `${t('review')} ${state.review.reason} · ${state.review.path}`)
+          ? h(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+              h('p', null, `${t('review')} ${state.review.reason} · ${state.review.path}`),
+              typeof openReview === 'function'
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      'data-open-review': true,
+                      onClick: () => openReview(state.review.path),
+                    },
+                    t('open'),
+                  )
+                : null,
+            )
           : null,
         h('p', null, `${t('autoOpen')} ${state.autoOpenReview === false ? t('off') : t('on')}`),
       );
@@ -239,11 +260,11 @@ window.__ModuleLoader__.load({
               if (next && next.review && next.autoOpenReview !== false) {
                 const key = reviewKey(next);
                 if (key && !openedReviews.has(key) && typeof openReview === 'function') {
-                  openedReviews.add(key);
                   try {
                     openReview(next.review.path);
+                    openedReviews.add(key);
                   } catch {
-                    /* 打开失败不打断轮询；面板仍显示待审项 */
+                    setError(t('autoOpenFailed'));
                   }
                 }
               }
@@ -260,7 +281,7 @@ window.__ModuleLoader__.load({
         };
       }, [readState, openReview]);
 
-      return renderPanel(state, error, t);
+      return renderPanel(state, error, t, openReview);
     }
 
     return {
@@ -271,13 +292,13 @@ window.__ModuleLoader__.load({
         'locale',
         'remote',
         'remote.workspaceFiles',
+        'sessions',
       ],
       apply(ctx) {
         ctx.effect(
           () => ctx.locale.register('seWorkflow', dictionaries),
           'se-workflow: client dictionaries',
         );
-        openPanel = () => ctx.sidebarRight.openTab(PANEL_KIND);
         ctx.effect(
           () =>
             ctx.sidebarRightTabs.register({
@@ -302,37 +323,65 @@ window.__ModuleLoader__.load({
                 {
                   name: 'sidebar.right.pane.tab',
                   key: PANEL_ID,
-                  inject: (sessionId) => ({
-                    sessionId,
-                    openReview: (path) => {
-                      if (!path) return;
-                      ctx.sidebarRight.openResource(
-                        `dsh-resource://file/session/${sessionId}/${path}`,
-                      );
-                    },
-                    readState: async () => {
-                      const result = await ctx.remote.workspaceFiles.read(
-                        sessionId,
-                        '.sdd/state.json',
-                        {},
-                        undefined,
-                      );
-                      if (!result || result.ok !== true) {
-                        return {
-                          error: String(
-                            result && result.error && result.error.message
-                              ? result.error.message
-                              : '读取失败',
-                          ),
-                        };
-                      }
+                  locale: 'seWorkflow',
+                  inject: (sessionId) => {
+                    const liveRoot = () => {
                       try {
-                        return JSON.parse(result.value.text);
+                        const binding = ctx.sessions.binding(sessionId);
+                        const value = binding?.session.projections
+                          .faceOf('workingDirectory')
+                          .getSnapshot();
+                        return typeof value === 'string' && value ? value : null;
                       } catch {
-                        return { error: '状态文件不是合法 JSON' };
+                        return null;
                       }
-                    },
-                  }),
+                    };
+                    return {
+                      sessionId,
+                      openReview: (path) => {
+                        if (
+                          !path ||
+                          path.startsWith('/') ||
+                          path.startsWith('\\') ||
+                          path.includes('..') ||
+                          path.includes(':')
+                        ) {
+                          throw new Error('非法待审路径');
+                        }
+                        const root = liveRoot();
+                        if (!root) throw new Error('无法读取会话工作目录');
+                        const absolute = `${root.replace(/\\/g, '/')}/${path}`;
+                        ctx.sidebarRight.openResource(
+                          `dsh-resource://file/session/${sessionId}/${absolute}`,
+                        );
+                      },
+                      readState: async () => {
+                        const root = liveRoot();
+                        if (!root) return { error: '无法读取会话工作目录' };
+                        const path = `${root.replace(/\\/g, '/')}/.sdd/state.json`;
+                        const result = await ctx.remote.workspaceFiles.read(
+                          sessionId,
+                          path,
+                          {},
+                          undefined,
+                        );
+                        if (!result || result.ok !== true) {
+                          return {
+                            error: String(
+                              result && result.error && result.error.message
+                                ? result.error.message
+                                : '读取失败',
+                            ),
+                          };
+                        }
+                        try {
+                          return JSON.parse(result.value.text);
+                        } catch {
+                          return { error: '状态文件不是合法 JSON' };
+                        }
+                      },
+                    };
+                  },
                 },
                 WorkflowPanel,
               ),

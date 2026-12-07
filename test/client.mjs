@@ -27,6 +27,7 @@ assert.equal(spec.id, pkg.name, '模块 id 等于包名');
 assert.equal(typeof spec.factory, 'function', 'factory 存在');
 
 const setterCalls = [];
+const effectCleanups = [];
 const fakeReact = {
   createElement(type, props, ...children) {
     return { type, props: props ?? {}, children };
@@ -35,6 +36,10 @@ const fakeReact = {
     const value = typeof initial === 'function' ? initial() : initial;
     return [value, (next) => setterCalls.push(next)];
   },
+  useEffect(fn) {
+    const cleanup = fn();
+    if (typeof cleanup === 'function') effectCleanups.push(cleanup);
+  },
 };
 
 const module = spec.factory((id) => {
@@ -42,7 +47,7 @@ const module = spec.factory((id) => {
   throw new Error(`unexpected require: ${id}`);
 });
 assert.ok(Array.isArray(module.inject), '提供 inject 服务列表');
-for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'remote', 'remote.workspaceFiles']) {
+for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'remote', 'remote.workspaceFiles', 'sessions']) {
   assert.ok(module.inject.includes(service), `inject 包含 ${service}`);
 }
 assert.equal(typeof module.apply, 'function', 'apply 存在');
@@ -53,6 +58,7 @@ const locales = [];
 const tabTypes = [];
 const openedTabs = [];
 const openedResources = [];
+const readPaths = [];
 const snapshot = {
   revision: 7,
   tier: 'm',
@@ -96,16 +102,28 @@ const ctx = {
     },
   },
   sidebarRight: {
-    openTab(kind) {
-      openedTabs.push(kind);
-    },
     openResource(address) {
       openedResources.push(address);
     },
   },
+  sessions: {
+    binding(sessionId) {
+      return {
+        session: {
+          projections: {
+            faceOf(key) {
+              assert.equal(key, 'workingDirectory');
+              return { getSnapshot: () => 'C:/work' };
+            },
+          },
+        },
+      };
+    },
+  },
   remote: {
     workspaceFiles: {
-      async read() {
+      async read(sessionId, path) {
+        readPaths.push(path);
         return { ok: true, value: { text: JSON.stringify(snapshot) } };
       },
     },
@@ -166,6 +184,31 @@ assert.equal(mutateCalls[0]?.revision, 3, '写入带 revision');
 const readonly = config.component({ t, view: 'page', form: undefined });
 assert.match(JSON.stringify(readonly), /readonly/, '无 form 时显示只读提示');
 
+setterCalls.length = 0;
+const rejectedForm = {
+  state: { status: 'ready', writable: true, value: { autonomy: 'standard', autoOpenReview: true }, revision: 4 },
+  mutate() {
+    return Promise.resolve(false);
+  },
+};
+const rejectedTree = config.component({ t, view: 'page', form: rejectedForm });
+await findAll(rejectedTree, (node) => node.type === 'button')[0].props.onClick();
+assert.ok(setterCalls.includes('rejected'), '宿主拒绝时显示原因');
+
+setterCalls.length = 0;
+const throwingForm = {
+  state: { status: 'ready', writable: true, value: { autonomy: 'standard', autoOpenReview: true }, revision: 5 },
+  mutate() {
+    return Promise.reject(new Error('boom'));
+  },
+};
+const throwingTree = config.component({ t, view: 'page', form: throwingForm });
+await findAll(throwingTree, (node) => node.type === 'button')[0].props.onClick();
+assert.ok(
+  setterCalls.some((value) => typeof value === 'string' && value.includes('boom')),
+  '异常时显示原始原因',
+);
+
 // --- workflow panel type, body, and data read --------------------------------
 assert.ok(module.__test, '提供测试用纯函数');
 const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND);
@@ -180,13 +223,15 @@ const panel = registrations.find(
     entry.options.key === module.__test.PANEL_ID,
 );
 assert.ok(panel, '注册工作流面板 body');
+assert.equal(panel.options.locale, 'seWorkflow', '面板注册声明 locale，槽位才会注入 t');
 const injected = panel.options.inject('session-1');
 assert.equal(injected.sessionId, 'session-1');
 const read = await injected.readState();
 assert.equal(read.change.name, 'change-x', 'readState 解析状态快照');
+assert.equal(readPaths[0], 'C:/work/.sdd/state.json', '读 live cwd 的快照');
 injected.openReview('openspec/changes/x/spec.md');
 assert.deepEqual(openedResources, [
-  'dsh-resource://file/session/session-1/openspec/changes/x/spec.md',
+  'dsh-resource://file/session/session-1/C:/work/openspec/changes/x/spec.md',
 ]);
 assert.equal(module.__test.reviewKey(snapshot), 'openspec/changes/x/spec.md@7');
 assert.notEqual(
@@ -195,18 +240,62 @@ assert.notEqual(
   'revision 变化后允许再次打开',
 );
 
-const openPanel = findAll(tree, (node) => node.type === 'button' && node.children?.[0] === 'openPanel')[0];
-assert.ok(openPanel, '配置页提供打开面板按钮');
-openPanel.props.onClick();
-assert.deepEqual(openedTabs, ['se-workflow'], '打开右侧栏工作流页签');
-
-const panelTree = module.__test.renderPanel(snapshot, null, t);
+const panelTree = module.__test.renderPanel(snapshot, null, t, () => {});
 assert.match(JSON.stringify(panelTree), /change-x/, '面板渲染 change');
 assert.match(JSON.stringify(panelTree), /段 1 待确认/, '面板渲染待审项');
 assert.match(
-  JSON.stringify(module.__test.renderPanel(null, null, t)),
+  JSON.stringify(module.__test.renderPanel(null, null, t, () => {})),
   /panelLoading/,
   '无快照时显示加载提示',
 );
+const manualOpened = [];
+const reviewTree = module.__test.renderPanel(snapshot, null, t, (path) => manualOpened.push(path));
+const reviewButton = findAll(reviewTree, (node) => node.props?.['data-open-review'])[0];
+assert.ok(reviewButton, '面板提供手动打开按钮');
+reviewButton.props.onClick();
+assert.deepEqual(manualOpened, ['openspec/changes/x/spec.md']);
+
+// --- panel mount: auto-open once, dedupe, and the off switch ----------------
+const originalSetInterval = globalThis.setInterval;
+let poll = null;
+globalThis.setInterval = (fn) => {
+  poll = fn;
+  return 0;
+};
+const autoOpened = [];
+const autoProps = {
+  t,
+  readState: async () => ({
+    ...snapshot,
+    revision: 101,
+    review: { reason: '自动', path: 'auto.md' },
+    autoOpenReview: true,
+  }),
+  openReview: (path) => autoOpened.push(path),
+};
+panel.component(autoProps);
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.deepEqual(autoOpened, ['auto.md'], '面板挂载后自动打开一次');
+if (poll) {
+  await poll();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+}
+assert.deepEqual(autoOpened, ['auto.md'], '同一 (path, revision) 不重复打开');
+
+const noOpen = [];
+panel.component({
+  ...autoProps,
+  readState: async () => ({
+    ...snapshot,
+    revision: 102,
+    review: { reason: '不自动', path: 'no.md' },
+    autoOpenReview: false,
+  }),
+  openReview: (path) => noOpen.push(path),
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.deepEqual(noOpen, [], '关闭自动打开时不打开');
+globalThis.setInterval = originalSetInterval;
+for (const cleanup of effectCleanups) cleanup();
 
 console.log('client tests passed');
