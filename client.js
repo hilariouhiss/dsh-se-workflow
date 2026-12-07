@@ -27,7 +27,6 @@ window.__ModuleLoader__.load({
       zh: {
         label: '软件工程工作流',
         confirmPace: '确认节奏',
-        confirmPaceHint: '决定我在哪些节点停下来找你确认。',
         supervised: '步步确认',
         standard: '关键点确认',
         delegated: '少打断',
@@ -35,7 +34,6 @@ window.__ModuleLoader__.load({
         standardHint: '分诊、规格、tasks、每批任务和归档前确认',
         delegatedHint: '只在 material 偏差、阻塞或归档前确认',
         autoOpen: '自动打开待审文档',
-        autoOpenHint: '打开 SDD 工作流面板时，检测到新的待审文档自动打开',
         save: '保存',
         saved: '已保存',
         failed: '保存失败',
@@ -43,12 +41,10 @@ window.__ModuleLoader__.load({
         readonly: '当前宿主未提供可写的配置表单',
         readonlyHint: '可以修改 profile 的 cordis.patch.yml 中 se-workflow 行的 config。',
         panelTitle: 'SDD 工作流',
-        guideDescription: '查看当前流程、证据与待审文档',
         panelLoading: '正在读取工作流状态…',
         panelError: '读取工作流状态失败',
         tier: '挡位',
         stage: '阶段',
-        next: '下一步',
         evidence: '证据',
         red: '红',
         green: '绿',
@@ -62,7 +58,7 @@ window.__ModuleLoader__.load({
         review: '待审文档',
         open: '打开',
         idle: '空闲',
-        idleHint: '没有进行中的 change；有新需求先 sdd status。',
+        idleHint: '没有进行中的 change',
         waitingTriage: '等待分诊',
         autonomyShort: '自主',
         autonomyLevel: '放权程度',
@@ -95,7 +91,6 @@ window.__ModuleLoader__.load({
       en: {
         label: 'Software engineering workflow',
         confirmPace: 'Confirmation pace',
-        confirmPaceHint: 'Where I stop for your confirmation.',
         supervised: 'Every step',
         standard: 'Key points',
         delegated: 'Minimal interruptions',
@@ -103,7 +98,6 @@ window.__ModuleLoader__.load({
         standardHint: 'Stop at triage, spec, tasks, each batch, and before archive',
         delegatedHint: 'Stop only on material deviations, blockers, or before archive',
         autoOpen: 'Open documents awaiting review automatically',
-        autoOpenHint: 'Open new review documents automatically while the SDD workflow panel is open',
         save: 'Save',
         saved: 'Saved',
         failed: 'Save failed',
@@ -111,12 +105,10 @@ window.__ModuleLoader__.load({
         readonly: 'This host provides no writable configuration form',
         readonlyHint: 'Edit the se-workflow row config in the profile cordis.patch.yml.',
         panelTitle: 'SDD workflow',
-        guideDescription: 'See the current flow, evidence, and review documents',
         panelLoading: 'Reading workflow state…',
         panelError: 'Could not read the workflow state',
         tier: 'Tier',
         stage: 'Stage',
-        next: 'Next',
         evidence: 'Evidence',
         red: 'Red',
         green: 'Green',
@@ -130,7 +122,7 @@ window.__ModuleLoader__.load({
         review: 'Awaiting review',
         open: 'Open',
         idle: 'Idle',
-        idleHint: 'No active change; run sdd status when a new request starts.',
+        idleHint: 'No active change',
         waitingTriage: 'Waiting at triage',
         autonomyShort: 'Autonomy',
         autonomyLevel: 'Autonomy',
@@ -397,7 +389,6 @@ window.__ModuleLoader__.load({
           'div',
           null,
           h('div', { className: 'se-workflow-config-title' }, t('confirmPace')),
-          h('p', { className: 'se-workflow-config-hint' }, t('confirmPaceHint')),
           h(
             'div',
             { className: 'se-workflow-options', role: 'radiogroup', 'aria-label': t('confirmPace') },
@@ -430,7 +421,6 @@ window.__ModuleLoader__.load({
             'span',
             { className: 'se-workflow-config-copy' },
             h('span', { className: 'se-workflow-option-name' }, t('autoOpen')),
-            h('span', { className: 'se-workflow-option-desc' }, t('autoOpenHint')),
           ),
           h(
             'span',
@@ -583,19 +573,7 @@ window.__ModuleLoader__.load({
         border-radius: 50%;
         background: currentColor;
       }
-      .se-workflow-next {
-        padding: 8px 10px;
-        border-left: 2px solid var(--dsw-alias-state-business-primary);
-        border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
-        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
-      }
-      .se-workflow-next-label {
-        display: block;
-        margin-bottom: 2px;
-        color: var(--dsw-alias-label-tertiary);
-        font-size: 12px;
-        line-height: 18px;
-      }
+
       .se-workflow-meta {
         flex: none;
         color: var(--dsw-alias-label-tertiary);
@@ -837,14 +815,7 @@ window.__ModuleLoader__.load({
         white-space: nowrap;
         text-overflow: ellipsis;
       }
-      .se-workflow-guide-desc {
-        overflow: hidden;
-        color: var(--dsw-alias-label-tertiary);
-        font-size: 11px;
-        line-height: 1.4;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-      }
+
     `;
 
     // The plugin icon, inlined so the guide card needs no asset URL.
@@ -885,7 +856,7 @@ window.__ModuleLoader__.load({
      * @param {object} props - owner copy plus the tab-info hook.
      * @returns {object} React element
      */
-    function GuideCard({ kind, title, description, useTabInfo }) {
+    function GuideCard({ kind, title, useTabInfo }) {
       const tab = typeof useTabInfo === 'function' ? useTabInfo().tab : undefined;
       const open = () => {
         if (tab && tab.actions && typeof tab.actions.openTab === 'function') {
@@ -902,7 +873,7 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'se-workflow-guide-main',
             onClick: open,
-            'aria-label': description ? `${title} ${description}` : title,
+            'aria-label': title,
           },
         ),
         h('span', {
@@ -914,7 +885,6 @@ window.__ModuleLoader__.load({
           'span',
           { className: 'se-workflow-guide-copy', 'aria-hidden': true },
           h('span', { className: 'se-workflow-guide-title' }, title),
-          description ? h('span', { className: 'se-workflow-guide-desc' }, description) : null,
         ),
       );
     }
@@ -1140,21 +1110,6 @@ window.__ModuleLoader__.load({
           )
         : null;
 
-      const nextLine = idle
-        ? h(
-            'div',
-            { className: 'se-workflow-next' },
-            h('span', { className: 'se-workflow-next-label' }, t('next')),
-            h('span', null, t('idleHint')),
-          )
-        : state.next
-          ? h(
-              'div',
-              { className: 'se-workflow-next' },
-              h('span', { className: 'se-workflow-next-label' }, t('next')),
-              h('span', null, state.next),
-            )
-          : null;
 
       const footer = h(
         'div',
@@ -1176,7 +1131,7 @@ window.__ModuleLoader__.load({
         ),
       );
 
-      return panelShell(t, [], idle ? [idleNode, reviewCard] : [stepList, nextLine, reviewCard], footer);
+      return panelShell(t, [], idle ? [idleNode, reviewCard] : [stepList, reviewCard], footer);
     }
 
     /**
@@ -1312,7 +1267,6 @@ window.__ModuleLoader__.load({
                   id: 'workflow',
                   order: 10,
                   title: () => t('panelTitle'),
-                  description: () => t('guideDescription'),
                 },
               ],
             }),

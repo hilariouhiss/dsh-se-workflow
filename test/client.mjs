@@ -97,7 +97,6 @@ const ctx = {
     bind(namespace) {
       return (key) => {
         if (key === 'panelTitle') return 'WF 标题';
-        if (key === 'guideDescription') return 'WF 说明';
         return key;
       };
     },
@@ -143,11 +142,15 @@ assert.ok(config, '注册了 plugins.row.config');
 assert.equal(config.options.key, '@local/dsh-se-workflow#se-workflow');
 assert.equal(config.options.locale, 'seWorkflow');
 const dictionary = locales.find((entry) => entry.namespace === 'seWorkflow').dictionary.zh;
-assert.match(dictionary.autoOpenHint, /面板/, '自动打开提示说明需要打开面板');
+assert.equal(dictionary.confirmPaceHint, undefined, '设置页不再复述确认节奏');
+assert.equal(dictionary.autoOpenHint, undefined, '自动打开不再复述');
+assert.equal(dictionary.guideDescription, undefined, '入口不再有副标题');
 assert.equal(dictionary.confirmPace, '确认节奏', '设置页用确认节奏');
 assert.equal(dictionary.supervised, '步步确认');
 assert.equal(dictionary.standard, '关键点确认');
 assert.equal(dictionary.delegated, '少打断');
+assert.equal(dictionary.idleHint, '没有进行中的 change', '空闲提示不再带 sdd 指令');
+assert.equal(dictionary.next, undefined, '不再有模型下一步标签');
 assert.equal(typeof config.component, 'function');
 
 function findAll(node, predicate, out = []) {
@@ -173,6 +176,7 @@ const form = {
 const t = (key) => key;
 const tree = config.component({ t, view: 'page', form });
 assert.match(JSON.stringify(tree), /--dsw-alias-label-primary/, '配置页使用 DSH token');
+assert.doesNotMatch(JSON.stringify(tree), /confirmPaceHint|autoOpenHint/, '设置页没有重复说明段');
 assert.match(JSON.stringify(tree), /se-workflow-option/, '确认节奏用卡片式选项');
 assert.match(JSON.stringify(tree), /se-workflow-switch/, '自动打开用开关');
 const autoInput = findAll(tree, (node) => node.type === 'input' && node.props['data-auto-open'])[0];
@@ -237,7 +241,6 @@ const guideOpened = [];
 const guideTree = guide.component({
   kind: 'se-workflow',
   title: 'SDD 工作流',
-  description: '查看当前流程、证据与待审文档',
   useTabInfo: () => ({
     tab: {
       actions: {
@@ -260,7 +263,7 @@ assert.ok(tabType, '注册 se-workflow 页签类型');
 assert.equal(typeof tabType.title, 'function');
 assert.equal(tabType.title(''), 'WF 标题');
 assert.equal(tabType.guide?.[0]?.title(), 'WF 标题', '右侧栏 guide 入口可见');
-assert.equal(tabType.guide?.[0]?.description(), 'WF 说明', 'guide 描述走 locale');
+assert.equal(tabType.guide?.[0]?.description, undefined, '入口没有副标题');
 
 const panel = registrations.find(
   (entry) =>
@@ -318,6 +321,8 @@ assert.equal(
 
 const panelTree = module.__test.renderPanel(snapshot, null, t, () => {});
 assert.match(JSON.stringify(panelTree), /change-x/, '面板渲染 change');
+assert.doesNotMatch(JSON.stringify(panelTree), /写实现/, '面板不展示模型下一步');
+assert.doesNotMatch(JSON.stringify(panelTree), /"next"/, '面板没有下一步标签');
 assert.match(JSON.stringify(panelTree), /段 1 待确认/, '面板渲染待审项');
 assert.match(
   JSON.stringify(module.__test.renderPanel(null, null, t, () => {})),
@@ -422,6 +427,8 @@ const idleFooter = findAll(idleTree, (node) => node.props?.className === 'se-wor
 assert.match(JSON.stringify(idleFooter), /confirmPace/, '空闲时也显示确认节奏');
 assert.doesNotMatch(JSON.stringify(idleTree), /data-current-step/, '空闲不渲染六步列表');
 assert.match(JSON.stringify(idleTree), /idleHint/, '空闲时显示没有进行中的 change');
+assert.equal((JSON.stringify(idleTree).match(/idleHint/g) ?? []).length, 1, '空闲提示只出现一次');
+assert.doesNotMatch(JSON.stringify(idleTree), /"next"/, '空闲态没有下一步行');
 assert.doesNotMatch(JSON.stringify(idleTree), /跑完整测试/, '不显示上一轮的 archive 提示');
 
 const taskTree = module.__test.renderPanel(taskState, null, t, () => {});
