@@ -46,11 +46,20 @@ try {
   assert.equal(pendingDeviations(root)[0].id, 'D2');
 
   assert.equal(resolveDeviation(root, 'D9').ok, false, 'unknown id fails cleanly');
+  assert.equal(resolveDeviation(root, 'D.').ok, false, 'regex metacharacters are not ids');
 
   // Notes stay single-line so the ledger stays parseable.
   const noisy = addDeviation(root, { taskId: 'T3', affects: ['none'], note: '第一行\n第二行' });
   assert.ok(!noisy.note.includes('\n'));
   assert.equal(pendingDeviations(root).length, 2);
+
+  // Task ids are sanitized so the ledger regex can still parse the line.
+  const weird = addDeviation(root, { taskId: 'T1 · x', affects: ['none'], note: 'task id' });
+  assert.equal(weird.taskId, 'T1-x');
+  assert.ok(
+    listDeviations(root).some((record) => record.id === weird.id),
+    'sanitized task id remains parseable',
+  );
 
   // The ledger reaches the model through `sdd status`, not only through files.
   const tool = createSddTool({
@@ -65,8 +74,8 @@ try {
   const agent = { id: 'dev-test', session: { header: { cwd: root } } };
   beginTurn(agent, 1, '调整一下');
   const status = await tool.execute({ action: 'status' }, { agent });
-  assert.equal(status.deviations.length, 2, 'status carries pending deviations');
-  assert.match(tool.output.render({ action: 'status' }, status)[0].text, /未解决偏差 2 条/);
+  assert.equal(status.deviations.length, 3, 'status carries pending deviations');
+  assert.match(tool.output.render({ action: 'status' }, status)[0].text, /未解决偏差 3 条/);
 
   // Resolving through the tool must not leak `undefined` fields: DSH rejects them.
   const resolvedViaTool = await tool.execute({ action: 'deviation', sub: 'resolve', id: 'D2' }, { agent });

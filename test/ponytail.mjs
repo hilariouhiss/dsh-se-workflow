@@ -41,11 +41,16 @@ try {
     ['// shortcut: 单线程轮询, 并发超过 10 时换成队列', 'export const a = 1;', '// ponytail: 没有分页, 数据超过 1k 再加'].join('\n'),
     'utf8',
   );
+  writeFileSync(
+    join(tree, 'src', 'b.js'),
+    ['// SHORTCUT: 大写标记, 以后再升级', '// PONYTAIL: 大写标记', 'export const b = 1;'].join('\n'),
+    'utf8',
+  );
   writeFileSync(join(tree, 'node_modules', 'dep', 'index.js'), '// shortcut: 不该被扫到\n', 'utf8');
   writeFileSync(join(tree, 'readme.md'), '// shortcut: 文档不算\n', 'utf8');
 
   const result = scanDebt(tree);
-  assert.equal(result.items.length, 2, 'two markers found');
+  assert.equal(result.items.length, 4, 'upper and lower case markers found');
   assert.equal(result.items[0].file, 'src/a.js');
   assert.equal(result.items[0].line, 1);
   assert.match(result.items[0].note, /队列/);

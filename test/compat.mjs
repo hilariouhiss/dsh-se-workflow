@@ -115,6 +115,7 @@ await test('package.json declares the supported DSH versions', () => {
   assert.ok(pkg.engines && typeof pkg.engines.dsh === 'string', 'engines.dsh is declared');
   assert.match(pkg.engines.dsh, /0\.2\.3-alpha\.4/, 'current DSH 0.2.3-alpha.4 is accepted');
   assert.match(pkg.engines.dsh, /0\.2\.2-rc\.5/, 'the previous 0.2.2-rc.5 target is not dropped');
+  assert.ok(pkg.scripts && typeof pkg.scripts.test === 'string', 'a test script is declared');
 });
 
 await test('plugin schemastery follows the DSH 0.2.3 line', () => {

@@ -133,6 +133,28 @@ await test('a continuation keeps evidence while a new requirement resets it', ()
   assert.equal(fresh.tier, 'm');
 });
 
+await test('a quick pass clears the reported gaps', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'inv-pass-'));
+  try {
+    const tool = createSddTool({
+      ctx: { tools: { getAll: () => [] } },
+      config: resolveConfig({}),
+      rootOf: async () => root,
+      stateOf,
+    });
+    const agent = { id: 'inv-pass' };
+    beginTurn(agent, 1, '给列表加个筛选');
+    const passed = await tool.execute({ action: 'pass', kind: 'quick', reason: 'small' }, { agent });
+    assert.ok(passed.passes.quick);
+    const status = await tool.execute({ action: 'status' }, { agent });
+    assert.deepEqual(status.missing, [], 'a pass clears the reported gaps');
+    assert.equal(status.gates.needRedTest, false);
+    assert.equal(status.waived, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 if (failures.length > 0) {
   console.error(`invariants: ${failures.length} failing`);
   process.exitCode = 1;

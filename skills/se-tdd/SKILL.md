@@ -15,7 +15,7 @@ whenToUse: 准备写实现代码、或需要判断"现在能不能写实现"时�
 1. **红**：写一个最小的测试，表达期望行为。跑它，确认它失败——并且是因为**预期的原因**失败（不是语法错、不是 import 错）。
 2. **绿**：写让这个测试通过的最小实现。不加需求里没有的东西。
 3. **重构**：在测试全绿的前提下整理代码。不要同时改行为和结构。
-4. 记录：`sdd action=evidence kind=test command="<跑了什么>" ok=true`
+4. 记录：`sdd action=evidence evidenceKind=test command="<跑了什么>" ok=true`
 5. **停点**：按 `sdd status` 的自主挡位决定是否停下；盯紧（supervised）每个任务停，标准（standard）按批停，放权（delegated）连续做完一批。不要自行加停点。
 
 ## 用 codegraph 判断"最小实现"的边界

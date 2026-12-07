@@ -23,7 +23,7 @@
 ## 三个命令
 
 - `sdd status` — 当前挡位、阶段、证据、缺口、下一步
-- `sdd doctor` — 环境四项：openspec CLI、项目是否初始化、codegraph 索引、MCP 是否接通；每项缺失给一条可复制命令
+- `sdd doctor` — 环境五项：openspec CLI、项目是否初始化、codegraph 索引、MCP 是否接通、codegraph CLI；每项缺失给一条可复制命令
 - `sdd assess` — 回报影响面，挡位据此复判
 
 ## 门禁

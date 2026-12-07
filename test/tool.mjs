@@ -80,8 +80,17 @@ assert.doesNotMatch(
   'section text must not print undefined change fields',
 );
 
-const evidence = await tool.execute({ action: 'evidence', kind: 'test', command: 'node --test', ok: false }, exec);
+const evidence = await tool.execute(
+  { action: 'evidence', evidenceKind: 'test', command: 'node --test', ok: false },
+  exec,
+);
 assert.equal(evidence.evidence.red, 1, 'red evidence recorded');
+
+const manual = await tool.execute(
+  { action: 'evidence', evidenceKind: 'manual', command: 'checked by eye', ok: true },
+  exec,
+);
+assert.equal(manual.evidence.manual, 1, 'manual evidence recorded');
 
 const pass = await tool.execute({ action: 'pass', kind: 'quick', reason: '只是补用例' }, exec);
 assert.ok(pass.passes.quick, 'pass recorded');

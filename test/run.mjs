@@ -1,0 +1,49 @@
+/** Run the self-contained test files; apply/tool need an external scratch project. */
+import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const TESTS = [
+  'compat',
+  'security',
+  'invariants',
+  'prompt',
+  'docs',
+  'smoke',
+  'config',
+  'autonomy',
+  'root',
+  'state-dir',
+  'gate',
+  'tasks',
+  'deviations',
+  'spec',
+  'state-file',
+  'client',
+  'ponytail',
+  'cli',
+  'integration',
+  'actions',
+];
+
+let failed = 0;
+for (const name of TESTS) {
+  console.log(`\n# ${name}`);
+  const result = spawnSync(process.execPath, [join(HERE, `${name}.mjs`)], {
+    cwd: join(HERE, '..'),
+    stdio: 'inherit',
+  });
+  if (result.error) {
+    console.error(result.error);
+    failed += 1;
+  } else if (result.status !== 0) {
+    failed += 1;
+  }
+}
+
+if (failed > 0) {
+  console.error(`\n${failed} test file(s) failed`);
+  process.exit(1);
+}
+console.log(`\nall ${TESTS.length} test files passed`);

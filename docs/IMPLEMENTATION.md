@@ -1,7 +1,7 @@
 # dsh-se-workflow 实施文档
 
 > 配套：[PLAN.md](./PLAN.md)（设计与计划）
-> 状态：草案 v0.3（待确认后进入实施）
+> 状态：历史设计稿；当前实现以 `lib/` 为准，review/knowledge/metrics 尚未实现。
 > 目标 DSH：0.2.2-rc.5 · Node 26.14.0 · Windows x64
 
 ---
@@ -415,5 +415,4 @@ V2 完整 doctor（CLI 探测）、V4 小修不打扰、V5 第二个源文件升
 **验证**：`test/tool.mjs` 增加递归 `assertNoUndefined` 覆盖 assess/validate/tasks/section；`test/deviations.mjs` 覆盖工具 resolve；全量 12 个测试文件通过。
 
 **踩坑（T11）**：新增 `sdd` 动作时，返回对象里不要留 `undefined`——用 `null` 或省略字段；副作用成功但输出非法时，DSH 会报错，模型看到的是失败。`test/tool.mjs` 的 `assertNoUndefined` 是这条约束的回归测试。
-
 

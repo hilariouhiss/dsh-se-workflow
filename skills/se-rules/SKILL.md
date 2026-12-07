@@ -20,7 +20,7 @@ L0 只有四条底线，这里是它们的分挡位展开。
 ### S 小修
 
 - 不写 spec，不进 tasks
-- 改完 `sdd evidence kind=test|manual` 留证
+- 改完 `sdd evidence evidenceKind=test|manual` 留证
 - 出现以下任一情况立即升档：动了公开契约、动了 schema、动了依赖、改了 ≥2 个源码文件
 
 ### M 中等
@@ -34,7 +34,7 @@ L0 只有四条底线，这里是它们的分挡位展开。
 
 - M 的全部，外加：
 - 写 spec 前先用 codegraph 查影响面，`sdd assess` 回报
-- 每批（3–5 个 task）末做两阶段 review（`sdd review prepare`）
+- 每批（3–5 个 task）末做两阶段 review（用 `subagent` 或手工；`sdd` 暂无 review 动作）
 - review blocker 未清零不归档
 
 ## 二·五、自主挡位（放权程度）
@@ -94,7 +94,7 @@ L0 只有四条底线，这里是它们的分挡位展开。
 
 - 两阶段 review：先对照 spec 查多/漏/错，再查质量
 - 有 blocker 不归档
-- 踩到的坑写进 `.sdd/knowledge/`，下一次 `sdd knowledge search` 能命中
+- 踩到的坑写进 `.sdd/knowledge/`，下次先读该目录（`sdd` 暂无 knowledge 动作）
 
 ## 七、与 Ponytail 的关系（重要）
 
@@ -111,4 +111,3 @@ L0 只有四条底线，这里是它们的分挡位展开。
 3. **捷径要留痕**：代码里写 `// shortcut: <限制>, <何时升级>`，提交前用 `sdd debt` 汇总。这些是已知债务，不是隐藏债务。
 
 还有一条边界：ponytail 明确"永不砍"的四项——信任边界校验、防数据丢失的错误处理、安全、可访问性——在 review 阶段属于 blocker，不属于 suggestion。
-
