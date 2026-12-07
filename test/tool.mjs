@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createSddTool } from '../lib/tool.js';
 import { beginTurn, stateOf } from '../lib/state.js';
+import { readSnapshot } from '../lib/state-file.js';
 
 const ROOT = process.argv[2];
 assert.ok(ROOT, 'pass the scratch project root as argv[2]');
@@ -33,6 +34,7 @@ function assertNoUndefined(value, path = 'result') {
 
 const status = await tool.execute({ action: 'status' }, exec);
 assert.equal(status.tier, 'm', 'medium by default');
+assert.equal(readSnapshot(ROOT).sessionId, agent.id, 'snapshot records the session id');
 assert.ok(status.change, 'reads the in-flight change');
 assert.equal(status.change.name, 'add-multiply');
 assert.equal(status.change.done, 2);

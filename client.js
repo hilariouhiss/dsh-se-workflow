@@ -50,6 +50,7 @@ window.__ModuleLoader__.load({
         readonly: '当前宿主未提供可写的配置表单',
         readonlyHint: '可以修改 profile 的 cordis.patch.yml 中 se-workflow 行的 config。',
         panelTitle: 'SDD 工作流',
+        guideDescription: '查看当前流程、证据与待审文档',
         panelLoading: '正在读取工作流状态…',
         panelError: '读取工作流状态失败',
         tier: '挡位',
@@ -117,6 +118,7 @@ window.__ModuleLoader__.load({
         readonly: 'This host provides no writable configuration form',
         readonlyHint: 'Edit the se-workflow row config in the profile cordis.patch.yml.',
         panelTitle: 'SDD workflow',
+        guideDescription: 'See the current flow, evidence, and review documents',
         panelLoading: 'Reading workflow state…',
         panelError: 'Could not read the workflow state',
         tier: 'Tier',
@@ -443,6 +445,8 @@ window.__ModuleLoader__.load({
             h('input', {
               type: 'checkbox',
               checked: draft.autoOpenReview,
+              role: 'switch',
+              'aria-checked': draft.autoOpenReview,
               'data-auto-open': true,
               onChange: (event) => setDraft({ ...draft, autoOpenReview: event.target.checked }),
             }),
@@ -1154,7 +1158,34 @@ window.__ModuleLoader__.load({
      */
     function reviewKey(state) {
       if (!state || !state.review || !state.review.path) return null;
-      return `${state.review.path}@${state.revision ?? 0}`;
+      return `${state.review.path}@${state.review.section ?? state.review.reason ?? ''}`;
+    }
+
+    /**
+     * Empty state shown before the first sdd action writes a snapshot.
+     * @returns {object} idle snapshot
+     */
+    function idleSnapshot() {
+      return {
+        version: 1,
+        tier: null,
+        stage: null,
+        autonomy: 'standard',
+        autonomyLabel: '',
+        stops: '',
+        autoOpenReview: true,
+        evidence: { red: 0, green: 0, manual: 0 },
+        gates: {},
+        missing: [],
+        sourceFiles: 0,
+        sourceLines: 0,
+        change: null,
+        sections: { drafts: [], confirmed: [] },
+        deviations: [],
+        review: null,
+        revision: 0,
+        idle: true,
+      };
     }
 
     function WorkflowPanel({ t, readState, openReview }) {
@@ -1215,6 +1246,7 @@ window.__ModuleLoader__.load({
         'sessions',
       ],
       apply(ctx) {
+        const t = ctx.locale.bind('seWorkflow');
         ctx.effect(
           () => ctx.locale.register('seWorkflow', dictionaries),
           'se-workflow: client dictionaries',
@@ -1224,13 +1256,13 @@ window.__ModuleLoader__.load({
             ctx.sidebarRightTabs.register({
               id: PANEL_ID,
               kind: PANEL_KIND,
-              title: () => 'SDD 工作流',
+              title: () => t('panelTitle'),
               guide: [
                 {
                   id: 'workflow',
                   order: 10,
-                  title: () => 'SDD 工作流',
-                  description: () => '查看当前流程、证据与待审文档',
+                  title: () => t('panelTitle'),
+                  description: () => t('guideDescription'),
                 },
               ],
             }),
@@ -1302,13 +1334,15 @@ window.__ModuleLoader__.load({
                           undefined,
                         );
                         if (!result || result.ok !== true) {
-                          return {
-                            error: String(
-                              result && result.error && result.error.message
-                                ? result.error.message
-                                : '读取失败',
-                            ),
-                          };
+                          const reason = String(
+                            result && result.error
+                              ? result.error.code || result.error.message || result.error
+                              : '读取失败',
+                          );
+                          if (/not.?found|enoent|no such file|不存在/i.test(reason)) {
+                            return idleSnapshot();
+                          }
+                          return { error: reason };
                         }
                         try {
                           return JSON.parse(result.value.text);

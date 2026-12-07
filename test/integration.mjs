@@ -117,6 +117,46 @@ try {
   );
   assert.deepEqual(trivialPass, { kind: 'allow' }, 'trivial deviations do not block');
 
+  // --- orphaned warnings are cleared by tools/result ---
+  ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('warn'), stateOf, rootOf: async () => root });
+  beginTurn(agent, 6, '给用户列表加个筛选');
+  await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'a\n' }, agent, callId: 'leak' },
+    allow,
+  );
+  assert.ok(stateOf(agent).warnings.size > 0, 'warning stored for post-execute');
+  ctx.listeners.get('tools/result')({ name: 'write', agent, callId: 'leak' }, { isError: false, content: [] });
+  assert.equal(stateOf(agent).warnings.size, 0, 'tools/result clears an orphaned warning');
+
+  // --- strict fails closed when the deviation ledger cannot be read ---
+  ctx = stubContext();
+  attachGate(ctx, {
+    config: baseConfig('strict'),
+    stateOf,
+    rootOf: async () => {
+      throw new Error('ledger unavailable');
+    },
+  });
+  beginTurn(agent, 7, '给用户列表加个筛选');
+  noteEvidence(stateOf(agent), { kind: 'test', command: 'node --test', ok: false });
+  const failClosed = await ctx.listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/list.js', content: 'x\n' }, agent, callId: 'fail-closed' },
+    allow,
+  );
+  assert.equal(failClosed.kind, 'deny', 'strict denies when the deviation ledger cannot be read');
+
+  // --- passing output that mentions errors is not a red test ---
+  ctx = stubContext();
+  attachGate(ctx, { config: baseConfig('warn'), stateOf, rootOf: async () => root });
+  beginTurn(agent, 8, '给用户列表加个筛选');
+  ctx.listeners.get('tools/result')(
+    { name: 'pwsh', arguments: { command: 'node --test' }, agent, callId: 'heuristic' },
+    { isError: false, content: [{ type: 'text', text: '3 tests passed, 0 errors' }] },
+  );
+  assert.equal(stateOf(agent).red, 0, 'a passing output mentioning errors is not red');
+  assert.equal(stateOf(agent).green, 1);
+
   // --- appendWarning stays honest about shapes it cannot rewrite ---
   assert.equal(appendWarning({ kind: 'block' }, { content: [] }, 'x').kind, 'block');
   const valueOnly = appendWarning({ kind: 'accept', value: { ok: true } }, undefined, 'x');

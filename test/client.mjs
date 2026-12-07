@@ -94,6 +94,13 @@ const ctx = {
     register(namespace, dictionary) {
       locales.push({ namespace, dictionary });
     },
+    bind(namespace) {
+      return (key) => {
+        if (key === 'panelTitle') return 'WF 标题';
+        if (key === 'guideDescription') return 'WF 说明';
+        return key;
+      };
+    },
   },
   sidebarRightTabs: {
     register(definition) {
@@ -167,6 +174,9 @@ const tree = config.component({ t, view: 'page', form });
 assert.match(JSON.stringify(tree), /--dsw-alias-label-primary/, '配置页使用 DSH token');
 assert.match(JSON.stringify(tree), /se-workflow-option/, '确认节奏用卡片式选项');
 assert.match(JSON.stringify(tree), /se-workflow-switch/, '自动打开用开关');
+const autoInput = findAll(tree, (node) => node.type === 'input' && node.props['data-auto-open'])[0];
+assert.equal(autoInput.props.role, 'switch', '自动打开开关声明 switch 语义');
+assert.equal(autoInput.props['aria-checked'], true, '自动打开开关暴露 aria-checked');
 assert.ok(
   findAll(tree, (node) => node.props?.['data-selected'] === true).length > 0,
   '当前挡位选项高亮',
@@ -246,8 +256,9 @@ assert.ok(module.__test, '提供测试用纯函数');
 const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND);
 assert.ok(tabType, '注册 se-workflow 页签类型');
 assert.equal(typeof tabType.title, 'function');
-assert.equal(tabType.title(''), 'SDD 工作流');
-assert.equal(tabType.guide?.[0]?.title(), 'SDD 工作流', '右侧栏 guide 入口可见');
+assert.equal(tabType.title(''), 'WF 标题');
+assert.equal(tabType.guide?.[0]?.title(), 'WF 标题', '右侧栏 guide 入口可见');
+assert.equal(tabType.guide?.[0]?.description(), 'WF 说明', 'guide 描述走 locale');
 
 const panel = registrations.find(
   (entry) =>
@@ -278,11 +289,18 @@ assert.deepEqual(
   '无 live root 时回退相对地址',
 );
 ctx.sessions.binding = originalBinding;
-assert.equal(module.__test.reviewKey(snapshot), 'openspec/changes/x/spec.md@7');
-assert.notEqual(
+const originalWorkspaceRead = ctx.remote.workspaceFiles.read;
+ctx.remote.workspaceFiles.read = async () => ({ ok: false, error: { code: 'NOT_FOUND' } });
+const idle = await injected.readState();
+assert.equal(idle.idle, true, 'missing state file renders idle');
+assert.equal(idle.change, null);
+ctx.remote.workspaceFiles.read = originalWorkspaceRead;
+
+assert.equal(module.__test.reviewKey(snapshot), 'openspec/changes/x/spec.md@段 1 待确认');
+assert.equal(
   module.__test.reviewKey({ ...snapshot, revision: 8 }),
   module.__test.reviewKey(snapshot),
-  'revision 变化后允许再次打开',
+  'revision 变化不重复打开同一 review',
 );
 
 const panelTree = module.__test.renderPanel(snapshot, null, t, () => {});
@@ -421,11 +439,12 @@ globalThis.setInterval = (fn) => {
   return 0;
 };
 const autoOpened = [];
+let autoRevision = 101;
 const autoProps = {
   t,
   readState: async () => ({
     ...snapshot,
-    revision: 101,
+    revision: autoRevision,
     review: { reason: '自动', path: 'auto.md' },
     autoOpenReview: true,
   }),
@@ -438,7 +457,13 @@ if (poll) {
   await poll();
   await new Promise((resolve) => setTimeout(resolve, 10));
 }
-assert.deepEqual(autoOpened, ['auto.md'], '同一 (path, revision) 不重复打开');
+assert.deepEqual(autoOpened, ['auto.md'], '同一 review 不重复打开');
+autoRevision = 102;
+if (poll) {
+  await poll();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+}
+assert.deepEqual(autoOpened, ['auto.md'], '无关 revision 变化不重复打开同一 review');
 
 const noOpen = [];
 panel.component({
