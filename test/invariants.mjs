@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 import { changeSummary } from '../lib/openspec-state.js';
 import { changeDocuments } from '../lib/provenance.js';
-import { beginTurn, noteAssessment, noteFile, overrideTier, stateOf } from '../lib/state.js';
+import { beginTurn, noteAssessment, noteEvidence, noteFile, overrideTier, stateOf } from '../lib/state.js';
 import { locateTasks } from '../lib/tasks.js';
 import { createSddTool } from '../lib/tool.js';
 import { resolveConfig } from '../index.js';
@@ -114,6 +114,23 @@ await test('assess validates paths and records symbols and bucket flags', async 
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+await test('a continuation keeps evidence while a new requirement resets it', () => {
+  const agent = { id: 'inv-turn' };
+  const first = beginTurn(agent, 1, '给列表加个筛选');
+  noteAssessment(first, { files: ['src/api/x.ts'], publicApi: true }, { crossModule: true });
+  noteEvidence(first, { kind: 'test', command: 'node --test', ok: false });
+
+  const continued = beginTurn(agent, 2, '继续');
+  assert.equal(continued.red, 1, 'continuation keeps red evidence');
+  assert.equal(continued.tier, 'l', 'continuation keeps the tier');
+  assert.ok(continued.assessed, 'continuation keeps the assessment');
+
+  const fresh = beginTurn(agent, 3, '给列表加个筛选');
+  assert.equal(fresh.red, 0, 'a new requirement resets evidence');
+  assert.equal(fresh.assessed, null);
+  assert.equal(fresh.tier, 'm');
 });
 
 if (failures.length > 0) {

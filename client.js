@@ -784,6 +784,45 @@ window.__ModuleLoader__.load({
       }
     `;
 
+    const GUIDE_STYLE = `
+      .se-workflow-guide {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 10px 12px;
+        border: 0.5px solid var(--dsw-alias-border-l4);
+        border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-alias-bg-layer-1);
+      }
+      .se-workflow-guide-main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--dsw-alias-label-primary);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .se-workflow-guide-title {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+      }
+      .se-workflow-guide-desc {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .se-workflow-guide-main:focus-visible {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: 2px;
+      }
+    `;
+
     function panelBadge(text, tone) {
       return h('span', { className: 'se-workflow-badge', 'data-tone': tone }, text);
     }
@@ -810,6 +849,37 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'se-workflow-scroll' }, ...(Array.isArray(content) ? content : [content])),
         footer ?? null,
+      );
+    }
+
+    /**
+     * The 0.2.3 sidebar guide card. The guide dispatches this card by the tab
+     * type id; clicking it opens the workflow panel tab.
+     * @param {object} props - owner copy plus the tab-info hook.
+     * @returns {object} React element
+     */
+    function GuideCard({ kind, title, description, useTabInfo }) {
+      const tab = typeof useTabInfo === 'function' ? useTabInfo().tab : undefined;
+      const open = () => {
+        if (tab && tab.actions && typeof tab.actions.openTab === 'function') {
+          tab.actions.openTab(kind, { replaceTab: true });
+        }
+      };
+      return h(
+        'div',
+        { className: 'se-workflow-guide', 'data-sidebar-right-guide-entry': kind },
+        h('style', { dangerouslySetInnerHTML: { __html: GUIDE_STYLE } }),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'se-workflow-guide-main',
+            onClick: open,
+            'aria-label': description ? `${title} ${description}` : title,
+          },
+          h('span', { className: 'se-workflow-guide-title' }, title),
+          description ? h('span', { className: 'se-workflow-guide-desc' }, description) : null,
+        ),
       );
     }
 
@@ -1165,6 +1235,20 @@ window.__ModuleLoader__.load({
               ],
             }),
           'se-workflow: workflow panel type',
+        );
+        ctx.effect(
+          () =>
+            ctx.slots.inject('sidebar.right.tab.guide.entry', () =>
+              ctx.slots.register(
+                {
+                  name: 'sidebar.right.tab.guide.entry',
+                  key: PANEL_ID,
+                  locale: 'seWorkflow',
+                },
+                GuideCard,
+              ),
+            ),
+          'se-workflow: workflow guide entry',
         );
         ctx.effect(
           () =>

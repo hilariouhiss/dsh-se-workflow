@@ -7,7 +7,9 @@ import {
   extractReferences,
   hasIndex,
   verifyDocument,
+  verifyDocumentAsync,
   verifyReference,
+  verifyReferenceAsync,
 } from '../lib/provenance.js';
 import { acceptSection, listSections } from '../lib/sections.js';
 import { createSddTool } from '../lib/tool.js';
@@ -60,6 +62,18 @@ try {
   const pathMissing = verifyDocument(root, '见 `nope/missing/`。', { indexed: false });
   assert.equal(pathMissing.failures.length, 1);
   assert.match(pathMissing.failures[0].reason, /路径/);
+
+  // Prose slashes are not path citations.
+  const proseText = '用 `read/write` 或 `TCP/IP` 方式访问。';
+  assert.equal(extractReferences(proseText).length, 0, 'prose slashes are ignored');
+  assert.equal(verifyDocument(root, proseText, { indexed: false }).failures.length, 0);
+
+  // The async lint path has the same verdicts as the sync helpers.
+  const asyncDoc = await verifyDocumentAsync(root, '见 `src/a.js#foo`。', { indexed: false });
+  assert.equal(asyncDoc.checked, 1);
+  assert.equal(asyncDoc.failures.length, 0);
+  const asyncRef = await verifyReferenceAsync(root, 'src/a.js', 'foo', { indexed: false });
+  assert.equal(asyncRef.status, 'degraded-ok');
 
   // --- change documents -------------------------------------------------------
   const change = join(root, 'openspec', 'changes', 'demo');
@@ -121,6 +135,8 @@ try {
     assert.equal(verdict.status, 'ok');
     assert.equal(verdict.degraded, false, 'index answers exactly');
     assert.equal(verifyReference(indexed, 'math.js', 'zzzNope', { indexed: true }).status, 'symbol-missing');
+    const asyncVerdict = await verifyReferenceAsync(indexed, 'math.js', 'mul', { indexed: true });
+    assert.equal(asyncVerdict.status, 'ok', 'the async graph query answers too');
   }
 
   console.log('spec: assertions passed');

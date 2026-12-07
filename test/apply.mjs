@@ -75,10 +75,12 @@ assert.ok(registeredSkills.length >= 7, `at least seven skills, got ${registered
   assert.equal(names.includes('ponytail'), ponytailRoot() !== null, 'ponytail follows its dependency');
 }
 assert.equal(registeredSections.length, 1, 'one prompt section');
-assert.match(registeredSections[0].text, /先有会失败的测试/);
+const sectionText =
+  typeof registeredSections[0].text === 'function' ? registeredSections[0].text() : registeredSections[0].text;
+assert.match(sectionText, /先有会失败的测试/);
 assert.ok(
-  registeredSections[0].text.length < 800,
-  `L0 section must stay small, got ${registeredSections[0].text.length} chars`,
+  sectionText.length < 800,
+  `L0 section must stay small, got ${sectionText.length} chars`,
 );
 
 // Session was created in a different workspace; the live working directory is ROOT.

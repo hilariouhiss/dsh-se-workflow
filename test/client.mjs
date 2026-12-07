@@ -217,6 +217,30 @@ assert.ok(
   '异常时显示原始原因',
 );
 
+// --- guide entry: the 0.2.3 sidebar guide card -------------------------------
+const guide = registrations.find((entry) => entry.options.name === 'sidebar.right.tab.guide.entry');
+assert.ok(guide, '注册 sidebar.right.tab.guide.entry');
+assert.equal(guide.options.key, module.__test.PANEL_ID);
+assert.equal(guide.options.locale, 'seWorkflow');
+const guideOpened = [];
+const guideTree = guide.component({
+  kind: 'se-workflow',
+  title: 'SDD 工作流',
+  description: '查看当前流程、证据与待审文档',
+  useTabInfo: () => ({
+    tab: {
+      actions: {
+        openTab: (kind, options) => guideOpened.push({ kind, options }),
+      },
+    },
+  }),
+});
+const guideButton = findAll(guideTree, (node) => node.type === 'button')[0];
+assert.ok(guideButton, 'guide 卡片有打开按钮');
+guideButton.props.onClick();
+assert.deepEqual(guideOpened, [{ kind: 'se-workflow', options: { replaceTab: true } }]);
+assert.match(JSON.stringify(guideTree), /SDD 工作流/, 'guide 卡片显示标题');
+
 // --- workflow panel type, body, and data read --------------------------------
 assert.ok(module.__test, '提供测试用纯函数');
 const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND);

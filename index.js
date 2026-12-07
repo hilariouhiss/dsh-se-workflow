@@ -203,7 +203,7 @@ export function apply(ctx, rawConfig) {
       scoped.systemPrompt.section({
         name: 'se-workflow',
         order: 260,
-        text: `${PROMPT}\n\n${autonomyPrompt(config.autonomy)}`,
+        text: () => `${PROMPT}\n\n${autonomyPrompt(getAutonomy())}`,
       });
     });
   }
