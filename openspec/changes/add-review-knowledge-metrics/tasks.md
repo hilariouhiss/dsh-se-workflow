@@ -4,7 +4,7 @@
 
 ### T8 · 两阶段审查材料
 
-- [ ] T8 两阶段审查材料
+- [x] T8 两阶段审查材料
 - 文件: lib/review.js, lib/tool.js, test/review.mjs
 - 动作: 新增 review prepare：只解析已确认段的 requirement/scenario，生成带 `S<段号>-R<n>` / `S<段号>-S<n>` id 的 checklist 与含 Ponytail 视角的质量 rubric；扩展 sdd action=review；不派发子代理
 - 完成标准: `node test/review.mjs` 通过：checklist 条数 = 已确认断言数且每条带 id、draft 段不计入、rubric 含可删项/未复用/过度工程
