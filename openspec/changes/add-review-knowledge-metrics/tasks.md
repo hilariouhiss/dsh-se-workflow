@@ -34,7 +34,7 @@
 
 ### T11 · 度量
 
-- [ ] T11 度量
+- [x] T11 度量
 - 文件: lib/metrics.js, lib/gate.js, lib/tool.js, test/metrics.mjs
 - 动作: gate 把每次源码写入判定追加到 .sdd/gate.jsonl；metrics 从偏差账本、reviews.json、gate.jsonl 计算四项指标并返回公式；无记录返回零值
 - 完成标准: `node test/metrics.mjs` 通过：空状态零值、reopen/spec 偏差/blocker/门禁命中率按 design D6 公式
