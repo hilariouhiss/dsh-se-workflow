@@ -54,7 +54,7 @@
 
 ### T6 · 配置页
 
-- [ ] T6 配置页
+- [x] T6 配置页
 - 文件: client.js, locale/zh.json, locale/en.json, test/client.mjs
 - 动作: 注册 `plugins.row.config`，key 为 `@local/dsh-se-workflow#se-workflow`；渲染挡位单选与自动打开开关；保存调用 owner `form.mutate`；拿不到 `form` 时显示只读与 YAML 提示；补中英文案与测试
 - 完成标准: `node test/client.mjs`
