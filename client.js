@@ -54,6 +54,8 @@ window.__ModuleLoader__.load({
         deviations: '偏差',
         review: '待审文档',
         open: '打开',
+        idle: '空闲',
+        idleHint: '没有进行中的 change；有新需求先 sdd status。',
         triage: '分诊',
         spec: '规格',
         tasks: '任务',
@@ -100,6 +102,8 @@ window.__ModuleLoader__.load({
         deviations: 'Deviations',
         review: 'Awaiting review',
         open: 'Open',
+        idle: 'Idle',
+        idleHint: 'No active change; run sdd status when a new request starts.',
         triage: 'Triage',
         spec: 'Spec',
         tasks: 'Tasks',
@@ -554,7 +558,7 @@ window.__ModuleLoader__.load({
     /**
      * Derive the six-step progress model from a snapshot.
      * @param {object} state - workflow snapshot.
-     * @returns {{ current: string, steps: Array<{ key: string, status: string }> }} model
+     * @returns {{ current: string, steps: Array<{ key: string, status: string }>, idle: boolean }} model
      */
     function deriveSteps(state) {
       const snapshot = state ?? {};
@@ -568,6 +572,7 @@ window.__ModuleLoader__.load({
       const missing = snapshot.missing ?? [];
       const tier = snapshot.tier;
       const stage = snapshot.stage;
+      const idle = !change && drafts === 0 && confirmed === 0 && tier !== 's';
 
       let current = 'triage';
       if (tier === 's') {
@@ -576,12 +581,16 @@ window.__ModuleLoader__.load({
         if (change && total > 0 && done === total) {
           current = evidence.green > 0 && missing.length === 0 ? 'archive' : 'verify';
         }
+      } else if (idle) {
+        current = 'triage';
       } else if (drafts > 0) {
         current = 'spec';
       } else if (change && total > 0 && done < total) {
         current = 'tasks';
       } else if (change && total > 0 && done === total) {
         current = evidence.green > 0 && missing.length === 0 ? 'archive' : 'verify';
+      } else if (!change && confirmed > 0) {
+        current = 'tasks';
       } else if (stage === 'verify') {
         current = 'verify';
       } else if (stage === 'red' || stage === 'green' || stage === 'quick') {
@@ -599,7 +608,7 @@ window.__ModuleLoader__.load({
         else status = 'pending';
         return { key, status };
       });
-      return { current, steps };
+      return { current, steps, idle };
     }
 
     /**
@@ -623,9 +632,9 @@ window.__ModuleLoader__.load({
         case 'tasks':
           return change ? `${change.name} · ${change.done}/${change.total}` : t('noChange');
         case 'implement':
-          return `${t('red')} ${evidence.red ?? 0} · ${t('green')} ${evidence.green ?? 0}`;
+          return model.idle ? '—' : `${t('red')} ${evidence.red ?? 0} · ${t('green')} ${evidence.green ?? 0}`;
         case 'verify':
-          return missing.length ? `${t('missing')} ${missing.join('、')}` : t('noMissing');
+          return model.idle ? '—' : missing.length ? `${t('missing')} ${missing.join('、')}` : t('noMissing');
         case 'archive':
           return model.current === 'archive' ? t('archiveReady') : change ? t('archiveAfterVerify') : t('noChange');
         default:
@@ -650,9 +659,11 @@ window.__ModuleLoader__.load({
       }
 
       const stepModel = deriveSteps(state);
+      const idle = stepModel.idle;
       const badges = [];
       if (state.tierName ?? state.tier) badges.push(panelBadge(state.tierName ?? state.tier, 'neutral'));
-      if (state.stage) badges.push(panelBadge(state.stage, 'business'));
+      if (state.stage && !idle) badges.push(panelBadge(state.stage, 'business'));
+      if (idle) badges.push(panelBadge(t('idle'), 'neutral'));
       if (state.autonomyLabel ?? state.autonomy) {
         badges.push(panelBadge(state.autonomyLabel ?? state.autonomy, 'neutral'));
       }
@@ -716,14 +727,21 @@ window.__ModuleLoader__.load({
           )
         : null;
 
-      const nextLine = state.next
+      const nextLine = idle
         ? h(
             'div',
             { className: 'se-workflow-next' },
             h('span', { className: 'se-workflow-next-label' }, t('next')),
-            h('span', null, state.next),
+            h('span', null, t('idleHint')),
           )
-        : null;
+        : state.next
+          ? h(
+              'div',
+              { className: 'se-workflow-next' },
+              h('span', { className: 'se-workflow-next-label' }, t('next')),
+              h('span', null, state.next),
+            )
+          : null;
 
       const footer = h(
         'div',

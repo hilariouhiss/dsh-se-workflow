@@ -324,6 +324,27 @@ const emptyModel = module.__test.deriveSteps({
 assert.equal(emptyModel.current, 'triage');
 assert.equal(stepOf(emptyModel, 'triage').status, 'current');
 
+const idleState = {
+  ...snapshot,
+  change: null,
+  sections: { drafts: [], confirmed: [] },
+  stage: 'verify',
+  evidence: { red: 1, green: 1, manual: 0 },
+  next: '跑完整测试 + sdd validate，确认影响面与 diff 一致，再 sdd archive。',
+};
+const idleModel = module.__test.deriveSteps(idleState);
+assert.equal(idleModel.idle, true, '无进行中 change 的时间闲态');
+assert.equal(idleModel.current, 'triage', '空闲时回到分诊');
+assert.equal(stepOf(idleModel, 'verify').status, 'pending');
+const idleTree = module.__test.renderPanel(idleState, null, t, () => {});
+const idleNodes = findAll(idleTree, (node) => node.props?.['data-step']);
+assert.equal(
+  idleNodes.find((node) => node.props['data-step'] === 'triage').props['data-status'],
+  'current',
+);
+assert.match(JSON.stringify(idleTree), /idleHint/, '空闲时显示没有进行中的 change');
+assert.doesNotMatch(JSON.stringify(idleTree), /跑完整测试/, '不显示上一轮的 archive 提示');
+
 const taskTree = module.__test.renderPanel(taskState, null, t, () => {});
 const taskNodes = findAll(taskTree, (node) => node.props?.['data-step']);
 assert.equal(taskNodes.length, 6, '渲染六个步骤节点');
