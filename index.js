@@ -23,6 +23,8 @@ const DEFAULTS = {
   enforce: 'warn',
   promptSection: true,
   skillPack: true,
+  autonomy: 'standard',
+  autoOpenReview: true,
   projectRoot: null,
   tiers: { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 },
   escalators: { publicApi: true, schemaChange: true, newDependency: true, crossModule: true },
@@ -44,11 +46,25 @@ const PROMPT = [
  * @param {object} raw - config from the loader row.
  * @returns {object} resolved config
  */
-function resolveConfig(raw) {
+/** 自主挡位：盯紧 / 标准 / 放权（顺序即由紧到松）。 */
+const AUTONOMY_LEVELS = ['supervised', 'standard', 'delegated'];
+
+export function resolveConfig(raw) {
   const value = raw && typeof raw === 'object' ? raw : {};
+  const autonomy = value.autonomy === undefined ? DEFAULTS.autonomy : value.autonomy;
+  if (!AUTONOMY_LEVELS.includes(autonomy)) {
+    throw new Error(`autonomy 必须是 supervised / standard / delegated，收到：${String(autonomy)}`);
+  }
+  const autoOpenReview =
+    value.autoOpenReview === undefined ? DEFAULTS.autoOpenReview : value.autoOpenReview;
+  if (typeof autoOpenReview !== 'boolean') {
+    throw new Error(`autoOpenReview 必须是布尔值，收到：${String(autoOpenReview)}`);
+  }
   return {
     ...DEFAULTS,
     ...value,
+    autonomy,
+    autoOpenReview,
     tiers: { ...DEFAULTS.tiers, ...(value.tiers ?? {}) },
     escalators: { ...DEFAULTS.escalators, ...(value.escalators ?? {}) },
     gate: { ...DEFAULTS.gate, ...(value.gate ?? {}) },

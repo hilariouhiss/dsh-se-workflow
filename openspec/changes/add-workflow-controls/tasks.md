@@ -4,7 +4,7 @@
 
 ### T1 · 配置字段与校验
 
-- [ ] T1 配置字段与校验
+- [x] T1 配置字段与校验
 - 文件: index.js, test/config.mjs
 - 动作: 在 `resolveConfig` 中加 `autonomy`（默认 `standard`）与 `autoOpenReview`（默认 `true`）；`autonomy` 仅接受三个枚举值，非法值在激活时抛错并列出合法值；`autoOpenReview` 统一为布尔；旧配置与既有字段保持不变
 - 完成标准: `node test/config.mjs`
