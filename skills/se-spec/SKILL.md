@@ -29,7 +29,7 @@ whenToUse: 挡位为 M 或 L，且还没有对应的 openspec change 时。
 
 ## 停点
 
-分段确认与实施停点按 `sdd status` 的自主挡位：盯紧（supervised）每段停；标准（standard）全部段写完停；放权（delegated）需求与计划确认后连续做完。不要自行加停点。
+分段确认与实施停点按 `sdd status` 的自主挡位：盯紧（supervised）每段停；标准（standard）全部段写完停；放权（delegated）需求与计划确认后连续做完。不要自行加停点。需要用户确认时用结构化提问弹窗，正文只放摘要。
 
 ## 完成判定
 

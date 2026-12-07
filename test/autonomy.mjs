@@ -32,6 +32,9 @@ for (const name of ['se-rules', 'se-spec', 'se-tdd']) {
   assert.match(content, /sdd status/, `${name} 应引用 sdd status`);
   assert.match(content, /盯紧/, `${name} 应提到盯紧挡`);
 }
+for (const name of ['se-rules', 'se-spec', 'se-verify']) {
+  assert.match(skills.get(name) ?? '', /弹窗/, `${name} 应要求用提问弹窗确认`);
+}
 
 // 工具返回值与文本都带挡位/停点；换挡位后文本随之变化。
 {

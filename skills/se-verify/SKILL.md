@@ -14,6 +14,7 @@ whenToUse: 准备回复"已完成/已修复/可以了"，或准备 archive chang
 4. **规格对上**：`sdd action=validate` 通过；change 的 `tasks.md` 全部勾掉。
 5. **欠票清零**：`sdd status` 里若有 quick/hotfix 欠票，要么补 change，要么明确告诉用户这笔债还在。
 6. **没有遗留物**：调试用的 console/print/临时文件已删。
+7. **确认走弹窗**：需要用户确认/选择的事项用结构化提问弹窗，不埋在正文里。
 
 ## 归档
 

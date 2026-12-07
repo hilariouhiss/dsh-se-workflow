@@ -81,3 +81,13 @@
 - 依赖: T6, T7
 - 预期挡位: M
 - 回滚: 删除自动打开逻辑与文档/版本改动
+
+### T9 · 结构化提问弹窗规则
+
+- [x] T9 结构化提问弹窗规则
+- 文件: skills/se-rules/SKILL.md, skills/se-spec/SKILL.md, skills/se-verify/SKILL.md, index.js, test/autonomy.mjs
+- 动作: 在常驻规则、规格停点、收尾清单与系统 prompt 中明确：需要用户确认/选择时用结构化提问弹窗，不埋在正文；测试断言三个技能都包含该规则
+- 完成标准: `node test/autonomy.mjs`
+- 依赖: T2
+- 预期挡位: S
+- 回滚: 删除新增句子与测试断言
