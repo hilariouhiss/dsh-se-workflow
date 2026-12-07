@@ -28,8 +28,8 @@ assert.match(client, /\.se-workflow-guide-icon\s*\{[^}]*width:\s*26px/s, 'guide 
 assert.match(client, /\.se-workflow-guide-title\s*\{[^}]*font-size:\s*14px/s, 'guide card title matches the host title');
 
 const plan = readFileSync(new URL('../docs/PLAN.md', import.meta.url), 'utf8');
-assert.match(plan, /尚未实现/, 'PLAN marks the unimplemented B3 surface');
+assert.match(plan, /B1\/B2\/B3 已实现/, 'PLAN marks B3 as implemented');
 const tasks = readFileSync(new URL('../docs/TASKS.md', import.meta.url), 'utf8');
-assert.match(tasks, /尚未实现/, 'TASKS marks the unimplemented B3 surface');
+assert.match(tasks, /B1\/B2\/B3 已交付/, 'TASKS marks B3 as delivered');
 
 console.log('docs: skill and docs drift passed');

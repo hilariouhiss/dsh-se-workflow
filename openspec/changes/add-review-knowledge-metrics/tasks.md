@@ -44,7 +44,7 @@
 
 ### T12 · 端到端演练与文档收口
 
-- [ ] T12 端到端演练与文档收口
+- [x] T12 端到端演练与文档收口
 - 文件: scratch/flow-b3/, docs/PLAN.md, docs/TASKS.md, test/docs.mjs
 - 动作: 在样例工程跑一轮 review → knowledge → metrics 并记录 sdd status 真实输出；勾选 PLAN §16 对应项；更新 TASKS 的 B3 状态；docs 测试改为断言新状态
 - 完成标准: `node test/docs.mjs` 通过；`scratch/flow-b3/RUN.md` 含每一步的 sdd status 输出

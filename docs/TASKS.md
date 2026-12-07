@@ -1,7 +1,7 @@
 # v2 实施任务清单
 
 > 依据：[PLAN.md](./PLAN.md) v2.0
-> 状态：**B1/B2 已交付；B3（review/knowledge/metrics）尚未实现**。按 PLAN §7，用户确认前不实施。
+> 状态：**B1/B2/B3 已交付（0.5.0）**。B3 的 T8–T12 见下方批次记录。
 > 本批工作自身的挡位：**L**（改 `sdd` 工具公开参数、新增 7 个模块、跨 3 个里程碑）——所以它自己要按 v2 的完整流程走。
 
 ---
@@ -138,7 +138,7 @@
 | P1 上游技能接入 | ✅ | `test/ponytail.mjs`：从 npm 包读 `skills/ponytail/SKILL.md`，description 是正文而非 `>`，正文含上游原文 |
 | P2 `sdd debt` 捷径汇总 | ✅ | `test/ponytail.mjs`：识别 `shortcut:` / `ponytail:`，跳过 `node_modules` 与非源码扩展名 |
 | P3 顺序规则 | ✅ | `se-rules` 新增第七节；L0 增第 5 条；`test/apply.mjs` 断言 L0 仍 < 800 字符 |
-| P4 review 采纳 Ponytail 视角 | ⬜ 待做 | 并入 B3 的 T8：阶段二 rubric 增加"可删项 / 未复用 / 过度工程"，永不砍四项列为 blocker |
+| P4 review 采纳 Ponytail 视角 | ✅ | `test/review.mjs`：rubric 含可删项/未复用/过度工程；永不砍四项列为 blocker |
 
 **选择说明**：走 npm 依赖 + 原文注册，不走 MCP。理由：`ponytail-mcp` 未发布到 npm（registry 404），仓库内的 MCP 只是同一套规则集的只读服务；而技能是常驻规则，正好落在 DSH 的 skills 机制上。这一步可逆——若上游发布 MCP，再加一行 `dsh-mcp-client` 即可。
 
@@ -154,6 +154,18 @@
 **图校验是真的**：在 `scratch/se-demo`（有 `.codegraph/` 索引）上 `math.js#mul` 返回 `ok / degraded=false`，`zzzNope` 返回 `symbol-missing`；无索引时退化为文件内符号匹配并标记降级。
 
 **B2 自评**：一个提交（T4–T7），原因同 B1——`lib/tool.js` 同时承载 T5 与 T7，拆开会得到测试必然失败的中间态。
+
+### B3 闭环（已完成，v0.5.0）
+
+| 任务 | 状态 | 完成标准实跑 |
+|---|---|---|
+| T8 两阶段审查材料 | ✅ | `node test/review.mjs`：checklist 4 条带 id、draft 段不计入、rubric 含 Ponytail 三项 |
+| T9 审查结论与归档联动 | ✅ | 同上：record/resolve 落盘、status 计数、blocker 拦 archive 且不 spawn CLI、suggestion 不拦 |
+| T10 知识库与检索 | ✅ | `node test/knowledge.mjs`：add/list/search、正文不外泄、缺 triggers 拒绝；`node test/docs.mjs` 同步 |
+| T11 度量 | ✅ | `node test/metrics.mjs`：空值零、重开率 1/3、偏差率 1/3、blocker 2、门禁命中率 0.25 |
+| T12 端到端演练 | ✅ | `scratch/flow-b3/RUN.md`：review → 偏差 → metrics → 拦归档 → resolve → knowledge，全部是 sdd 真实输出 |
+
+**B3 自评**：T8–T11 每个任务一个提交，T12 只改文档与样例。公开契约变化集中在 `sdd` 参数与三个新 action；旧动作/字段不变。全量 `node test/run.mjs` 在本沙箱下仍有 3 个文件因 `spawn EPERM` 失败（security/state-dir/actions），属环境限制，其余测试全绿。
 
 ---
 

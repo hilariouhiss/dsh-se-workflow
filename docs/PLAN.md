@@ -1,7 +1,7 @@
 # dsh-se-workflow 设计与计划
 
 > 状态：**v2.0**（在 v1 已实现并安装 0.1.7 的基础上做增量）
-> 当前实现状态：B1/B2 已实现；B3 的 review/knowledge/metrics 尚未实现。
+> 当前实现状态：B1/B2/B3 已实现（0.5.0）；review、knowledge、metrics 都有 `sdd` 动作与测试。
 > 日期：2026-12-05
 > 目标 DSH：0.2.2-rc.5
 
@@ -305,11 +305,11 @@ dsh-se-workflow
 
 ## 16. 验收标准（v2）
 
-1. `sdd tasks` 能拒掉缺"完成标准"的任务；
-2. `sdd lint` 能查出指向不存在符号的 spec 断言，并区分"未建索引"降级；
-3. `sdd deviation` 记录后，`sdd status` 能看到未确认偏差；
-4. `sdd section` 能把未确认段挡在 tasks 之外；
-5. `sdd review prepare` 产出的 checklist 每条都能追到 spec 断言；
-6. `sdd knowledge search` 命中后只返回摘要+路径；
-7. L0 规则段 < 200 token（用 `sdd status` 或测试断言）。
-8. `ponytail` 技能随依赖安装自动出现；`sdd debt` 能汇总代码里的 `shortcut:` 标记。
+1. ✅ `sdd tasks` 拒掉缺“完成标准”的任务（`node test/tasks.mjs`）；
+2. ✅ `sdd lint` 区分失效出处与“未建索引”降级（`node test/spec.mjs`）；
+3. ✅ `sdd deviation` 的未解决条数进入 `sdd status`（`node test/deviations.mjs`）；
+4. ✅ `sdd section` 的 draft 段挡住 `sdd tasks`（`node test/spec.mjs`）；
+5. ✅ `sdd review prepare` 的 checklist 每条带 spec 断言 id（`node test/review.mjs`）；
+6. ✅ `sdd knowledge search` 只回摘要+路径（`node test/knowledge.mjs`）；
+7. ✅ L0 规则段 < 800 字符（≈200 token，`test/apply.mjs`）；
+8. ✅ `ponytail` 技能随依赖安装出现；`sdd debt` 汇总 `shortcut:`（`node test/ponytail.mjs`）。

@@ -1,7 +1,7 @@
 # dsh-se-workflow 实施文档
 
 > 配套：[PLAN.md](./PLAN.md)（设计与计划）
-> 状态：历史设计稿；当前实现以 `lib/` 为准，review/knowledge/metrics 尚未实现。
+> 状态：历史设计稿；当前实现以 `lib/` 为准，review/knowledge/metrics 已在 B3 落地。
 > 目标 DSH：0.2.2-rc.5 · Node 26.14.0 · Windows x64
 
 ---
