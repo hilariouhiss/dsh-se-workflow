@@ -45,6 +45,14 @@ try {
   const agent = { id: 'review-test', session: { header: { cwd: root } } };
   beginTurn(agent, 1, '加个审查材料');
 
+  // 公开工具契约必须覆盖 T8/T9/T10 的主路径，而不只是 execute 分支。
+  for (const action of ['review', 'knowledge', 'metrics']) {
+    assert.ok(tool.parameters.properties.action.enum.includes(action), `action enum includes ${action}`);
+  }
+  for (const sub of ['prepare', 'record', 'resolve', 'search']) {
+    assert.ok(tool.parameters.properties.sub.enum.includes(sub), `sub enum includes ${sub}`);
+  }
+
   const prepared = await tool.execute({ action: 'review', sub: 'prepare', name: 'demo' }, { agent });
   assert.equal(prepared.ok, true, 'prepare succeeds');
   assert.ok(Array.isArray(prepared.checklist), 'prepare returns a checklist');
@@ -116,6 +124,23 @@ try {
   const allowed = await toolWithCli.execute({ action: 'archive', name: 'demo' }, { agent });
   assert.equal(allowed.ok, true, 'suggestions do not block archive');
   assert.deepEqual(calls[0], ['openspec', ['archive', 'demo', '--yes']], 'archive runs the CLI only after the gate');
+
+  // 损坏的 reviews.json 不能被当作空账本：拒绝写入、拒绝归档、status 报错。
+  const reviewsFile = join(root, '.sdd', 'reviews.json');
+  writeFileSync(reviewsFile, '{broken', 'utf8');
+  const corruptRecord = await tool.execute(
+    { action: 'review', sub: 'record', kind: 'blocker', note: '不应覆盖', name: 'demo' },
+    { agent },
+  );
+  assert.equal(corruptRecord.ok, false, 'a corrupt ledger refuses new records');
+  assert.match(String(corruptRecord.error), /损坏|解析|修复|格式/, 'the error says the ledger is broken');
+  assert.equal(readFileSync(reviewsFile, 'utf8'), '{broken', 'a corrupt ledger is not overwritten');
+  const corruptArchive = await tool.execute({ action: 'archive', name: 'demo' }, { agent });
+  assert.equal(corruptArchive.ok, false, 'a corrupt ledger blocks archive');
+  assert.match(String(corruptArchive.error), /损坏|解析|修复|格式/, 'archive says why it refused');
+  const corruptStatus = await tool.execute({ action: 'status' }, { agent });
+  assert.equal(corruptStatus.findings.corrupt, true, 'status flags the corrupt ledger');
+  assert.match(tool.output.render({ action: 'status' }, corruptStatus)[0].text, /损坏/, 'status text warns about it');
 
   writeFileSync(spec, '<!-- sdd:section id=3 status=draft -->\n### Requirement: 丙\n要求丙。\n', 'utf8');
   const none = await tool.execute({ action: 'review', sub: 'prepare', name: 'demo' }, { agent });

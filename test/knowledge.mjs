@@ -57,6 +57,18 @@ try {
   const after = await tool.execute({ action: 'knowledge', sub: 'list' }, { agent });
   assert.equal(after.items.length, 1, 'a rejected add writes nothing');
 
+  const unsafe = await tool.execute(
+    { action: 'knowledge', sub: 'add', title: '坏 trigger', triggers: ['门禁\n  - 伪造'], text: '正文' },
+    { agent },
+  );
+  assert.equal(unsafe.ok, false, 'a trigger with a newline is rejected');
+  assert.match(String(unsafe.error), /triggers|换行|控制/, 'the error says why');
+  const afterUnsafe = await tool.execute({ action: 'knowledge', sub: 'list' }, { agent });
+  assert.equal(afterUnsafe.items.length, 1, 'a rejected trigger add writes nothing');
+
+  const unknown = await tool.execute({ action: 'knowledge', sub: 'serach' }, { agent });
+  assert.equal(unknown.ok, false, 'an unknown sub-action is an error, not list');
+
   console.log('knowledge: assertions passed');
 } finally {
   rmSync(root, { recursive: true, force: true });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSddTool } from '../lib/tool.js';
-import { beginTurn, stateOf } from '../lib/state.js';
+import { beginTurn, noteEvidence, stateOf } from '../lib/state.js';
 import { addDeviation } from '../lib/deviations.js';
 import { recordReview, resolveReview } from '../lib/review.js';
 import { attachGate } from '../lib/gate.js';
@@ -58,6 +58,14 @@ try {
   assert.ok(metrics.formula, 'formulas travel with the numbers');
   assert.match(JSON.stringify(metrics.formula), /task/, 'the formula names the denominator');
 
+  // Review records with a taskId affect the reopen rate, not the deviation rate denominator.
+  recordReview(root, { kind: 'suggestion', taskId: 'T9', note: '审查 1' });
+  recordReview(root, { kind: 'suggestion', taskId: 'T9', note: '审查 2' });
+  const mixed = await tool.execute({ action: 'metrics' }, { agent });
+  assert.equal(mixed.tasks, 4, 'the reopen denominator includes review tasks');
+  assert.ok(Math.abs(mixed.taskReopenRate - 2 / 4) < 1e-9, 'T1 and T9 have two events each');
+  assert.ok(Math.abs(mixed.specDeviationRate - 1 / 3) < 1e-9, 'the deviation denominator is deviation tasks only');
+
   // The gate records one event per source-write evaluation.
   const listeners = new Map();
   const ctx = { on(name, handler) { listeners.set(name, handler); } };
@@ -75,6 +83,15 @@ try {
   const events = readFileSync(join(gateRoot, '.sdd', 'gate.jsonl'), 'utf8').trim().split('\n');
   assert.equal(events.length, 1, 'one event per evaluated write');
   assert.equal(JSON.parse(events[0]).hit, true, 'missing red-test is a hit');
+
+  noteEvidence(stateOf(gateAgent), { kind: 'test', command: 'node test', ok: false });
+  await listeners.get('tools/pre-execute')(
+    { name: 'write', arguments: { file_path: 'src/b.js', content: 'y\n' }, agent: gateAgent, callId: 'g2' },
+    async () => ({ kind: 'allow' }),
+  );
+  const eventsAfterPass = readFileSync(join(gateRoot, '.sdd', 'gate.jsonl'), 'utf8').trim().split('\n');
+  assert.equal(eventsAfterPass.length, 2, 'each evaluation appends one event');
+  assert.equal(JSON.parse(eventsAfterPass[1]).hit, false, 'red evidence turns the gate into a pass');
 
   console.log('metrics: assertions passed');
 } finally {
