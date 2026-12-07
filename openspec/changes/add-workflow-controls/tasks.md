@@ -74,7 +74,7 @@
 
 ### T8 · 自动打开与收尾
 
-- [ ] T8 自动打开与收尾
+- [x] T8 自动打开与收尾
 - 文件: client.js, docs/DETAIL.md, docs/PLAN.md, locale/zh.json, locale/en.json, package.json, test/client.mjs
 - 动作: 对新的 `(path, revision)` review 用文档预览打开并去重；`autoOpenReview` 关闭时只显示列表；更新 DETAIL 与插件描述；升版本（0.5.0）；打包并安装后手验新会话
 - 完成标准: `node test/client.mjs` 且安装后新会话能看到配置页与“SDD 工作流”页签

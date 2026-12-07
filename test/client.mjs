@@ -52,7 +52,9 @@ const registrations = [];
 const locales = [];
 const tabTypes = [];
 const openedTabs = [];
+const openedResources = [];
 const snapshot = {
+  revision: 7,
   tier: 'm',
   tierName: 'M',
   stage: 'red',
@@ -96,6 +98,9 @@ const ctx = {
   sidebarRight: {
     openTab(kind) {
       openedTabs.push(kind);
+    },
+    openResource(address) {
+      openedResources.push(address);
     },
   },
   remote: {
@@ -178,6 +183,16 @@ const injected = panel.options.inject('session-1');
 assert.equal(injected.sessionId, 'session-1');
 const read = await injected.readState();
 assert.equal(read.change.name, 'change-x', 'readState 解析状态快照');
+injected.openReview('openspec/changes/x/spec.md');
+assert.deepEqual(openedResources, [
+  'dsh-resource://file/session/session-1/openspec/changes/x/spec.md',
+]);
+assert.equal(module.__test.reviewKey(snapshot), 'openspec/changes/x/spec.md@7');
+assert.notEqual(
+  module.__test.reviewKey({ ...snapshot, revision: 8 }),
+  module.__test.reviewKey(snapshot),
+  'revision 变化后允许再次打开',
+);
 
 const openPanel = findAll(tree, (node) => node.type === 'button' && node.children?.[0] === 'openPanel')[0];
 assert.ok(openPanel, '配置页提供打开面板按钮');

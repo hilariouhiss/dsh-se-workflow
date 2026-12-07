@@ -34,6 +34,23 @@
 
 **永远不拦**测试文件、文档、配置、`openspec/**`——写这些本来就是流程的一部分。
 
+## 自主挡位
+
+用户在 Plugins → 软件工程工作流 → Configure 里选放权程度；默认 `standard`：
+
+| 挡位 | 停点 |
+|---|---|
+| 盯紧 supervised | 分诊后、每个 spec 段后、tasks 前、每个任务后、归档前 |
+| 标准 standard | 分诊后、spec 全部写完、tasks 确认、每批 3–5 个任务后、归档前 |
+| 放权 delegated | 需求与计划确认后连续做；只在 material 偏差、阻塞、归档前停 |
+
+## 设置与面板
+
+- **配置页**：Plugins → 软件工程工作流 → Configure，可改挡位与“自动打开待审文档”。
+- **工作流面板**：右侧栏页签（或配置页的“打开工作流面板”），显示挡位/阶段/证据/缺口/下一步、change 与 spec 段、偏差、待审文档。
+- **状态快照**：`sdd` 每次动作后写 `.sdd/state.json`（自忽略）；面板读它，`revision` 只在内容变化时递增。
+- **自动打开**：`autoOpenReview` 为真时，面板检测到新的待审项会用文档预览打开对应 spec/tasks，按 `(path, revision)` 去重。
+
 ## 已知边界
 
 - 通过 shell 命令间接写文件不会被拦（工具层看不到内容），只能靠技能约束
@@ -47,7 +64,9 @@
 ```yaml
 - id: se-workflow
   config:
-    enforce: strict        # off | warn | strict
+    enforce: strict          # off | warn | strict
     promptSection: true
+    autonomy: standard       # supervised | standard | delegated
+    autoOpenReview: true
     tiers: { mediumFiles: 2, largeFiles: 6 }
 ```

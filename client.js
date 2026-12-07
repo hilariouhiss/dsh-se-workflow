@@ -19,6 +19,7 @@ window.__ModuleLoader__.load({
     const PANEL_ID = '@local/dsh-se-workflow/workflow-panel';
     const PANEL_KIND = 'se-workflow';
     let openPanel = () => {};
+    const openedReviews = new Set();
 
     const dictionaries = {
       zh: {
@@ -210,7 +211,17 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function WorkflowPanel({ t, readState }) {
+    /**
+     * Stable identity of one review request, used to open each once.
+     * @param {object | null | undefined} state - workflow snapshot.
+     * @returns {string | null} key
+     */
+    function reviewKey(state) {
+      if (!state || !state.review || !state.review.path) return null;
+      return `${state.review.path}@${state.revision ?? 0}`;
+    }
+
+    function WorkflowPanel({ t, readState, openReview }) {
       const [state, setState] = React.useState(undefined);
       const [error, setError] = React.useState(null);
 
@@ -225,6 +236,17 @@ window.__ModuleLoader__.load({
             } else {
               setError(null);
               setState(next);
+              if (next && next.review && next.autoOpenReview !== false) {
+                const key = reviewKey(next);
+                if (key && !openedReviews.has(key) && typeof openReview === 'function') {
+                  openedReviews.add(key);
+                  try {
+                    openReview(next.review.path);
+                  } catch {
+                    /* 打开失败不打断轮询；面板仍显示待审项 */
+                  }
+                }
+              }
             }
           } catch (err) {
             if (alive) setError(String(err));
@@ -236,7 +258,7 @@ window.__ModuleLoader__.load({
           alive = false;
           clearInterval(timer);
         };
-      }, [readState]);
+      }, [readState, openReview]);
 
       return renderPanel(state, error, t);
     }
@@ -274,6 +296,12 @@ window.__ModuleLoader__.load({
                   key: PANEL_ID,
                   inject: (sessionId) => ({
                     sessionId,
+                    openReview: (path) => {
+                      if (!path) return;
+                      ctx.sidebarRight.openResource(
+                        `dsh-resource://file/session/${sessionId}/${path}`,
+                      );
+                    },
                     readState: async () => {
                       const result = await ctx.remote.workspaceFiles.read(
                         sessionId,
@@ -318,7 +346,7 @@ window.__ModuleLoader__.load({
           'se-workflow: config page',
         );
       },
-      __test: { PANEL_ID, PANEL_KIND, renderPanel },
+      __test: { PANEL_ID, PANEL_KIND, renderPanel, reviewKey },
     };
   },
 });
