@@ -220,7 +220,7 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   const text = tool.output.render({ action: 'status' }, result)[0].text;
   assert.match(text, /自主挡位：标准/, '文本带挡位');
   assert.match(text, /下一步：/, '文本带下一步');
-  const snapshot = readSnapshot(root);
+  const snapshot = readSnapshot(root, 'snapshot-agent');
   assert.ok(snapshot, '工具写入快照');
   assert.equal(snapshot.tier, state.tier);
   assert.equal(snapshot.autoOpenReview, true);
@@ -250,6 +250,18 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   const result = await tool.execute({ action: 'status' }, { agent });
   assert.equal(result.ok, true, '写盘失败不影响工具结果');
   assert.ok(result.snapshotError, '结果带 snapshotError');
+  rmSync(root, { recursive: true, force: true });
+}
+
+{
+  const root = mkdtempSync(join(tmpdir(), 'sdd-state-session-'));
+  const snapshot = buildSnapshot({ root, status, autonomy: 'standard', now, sessionId: 's1' });
+  const written = await writeSnapshot(root, snapshot, 's1');
+  assert.equal(written.ok, true);
+  assert.ok(existsSync(join(root, '.sdd', 'sessions', 's1.json')), 'session snapshot path');
+  const read = readSnapshot(root, 's1');
+  assert.equal(read.sessionId, 's1');
+  assert.equal(read.revision, 1);
   rmSync(root, { recursive: true, force: true });
 }
 

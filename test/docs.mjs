@@ -21,4 +21,13 @@ assert.match(detail, /五项/, 'DETAIL lists the five doctor checks');
 const implementation = readFileSync(new URL('../docs/IMPLEMENTATION.md', import.meta.url), 'utf8');
 assert.match(implementation, /历史设计稿/, 'IMPLEMENTATION marks itself as historical');
 
+const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
+assert.doesNotMatch(client, /function panelRow|function stageLabel|se-workflow-progress/, 'dead client helpers removed');
+assert.match(client, /autoOpenHint[^\n]*面板/, 'auto-open hint states the panel requirement');
+
+const plan = readFileSync(new URL('../docs/PLAN.md', import.meta.url), 'utf8');
+assert.match(plan, /尚未实现/, 'PLAN marks the unimplemented B3 surface');
+const tasks = readFileSync(new URL('../docs/TASKS.md', import.meta.url), 'utf8');
+assert.match(tasks, /尚未实现/, 'TASKS marks the unimplemented B3 surface');
+
 console.log('docs: skill and docs drift passed');

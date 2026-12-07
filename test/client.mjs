@@ -143,6 +143,7 @@ assert.ok(config, '注册了 plugins.row.config');
 assert.equal(config.options.key, '@local/dsh-se-workflow#se-workflow');
 assert.equal(config.options.locale, 'seWorkflow');
 const dictionary = locales.find((entry) => entry.namespace === 'seWorkflow').dictionary.zh;
+assert.match(dictionary.autoOpenHint, /面板/, '自动打开提示说明需要打开面板');
 assert.equal(dictionary.confirmPace, '确认节奏', '设置页用确认节奏');
 assert.equal(dictionary.supervised, '步步确认');
 assert.equal(dictionary.standard, '关键点确认');
@@ -271,7 +272,7 @@ const injected = panel.options.inject('session-1');
 assert.equal(injected.sessionId, 'session-1');
 const read = await injected.readState();
 assert.equal(read.change.name, 'change-x', 'readState 解析状态快照');
-assert.equal(readPaths[0], 'C:/work/.sdd/state.json', '读 live cwd 的快照');
+assert.equal(readPaths[0], 'C:/work/.sdd/sessions/session-1.json', '读 live cwd 的会话快照');
 injected.openReview('openspec/changes/x/spec.md');
 assert.deepEqual(openedResources, [
   'dsh-resource://file/session/session-1/C:/work/openspec/changes/x/spec.md',
@@ -280,7 +281,7 @@ const originalBinding = ctx.sessions.binding;
 ctx.sessions.binding = () => undefined;
 const fallbackRead = await injected.readState();
 assert.equal(fallbackRead.change.name, 'change-x', '无 binding 时回退到相对快照');
-assert.equal(readPaths.at(-1), '.sdd/state.json', '回退读取相对路径');
+assert.equal(readPaths.at(-1), '.sdd/sessions/session-1.json', '回退读取相对路径');
 openedResources.length = 0;
 injected.openReview('openspec/changes/x/spec.md');
 assert.deepEqual(
@@ -464,6 +465,26 @@ if (poll) {
   await new Promise((resolve) => setTimeout(resolve, 10));
 }
 assert.deepEqual(autoOpened, ['auto.md'], '无关 revision 变化不重复打开同一 review');
+
+// --- hidden documents pause polling ----------------------------------------
+const originalDocument = globalThis.document;
+const mockSetInterval = globalThis.setInterval;
+let hiddenIntervals = 0;
+globalThis.document = {
+  visibilityState: 'hidden',
+  addEventListener() {},
+  removeEventListener() {},
+};
+globalThis.setInterval = () => {
+  hiddenIntervals += 1;
+  return 0;
+};
+panel.component(autoProps);
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(hiddenIntervals, 0, 'hidden document does not start polling');
+delete globalThis.document;
+globalThis.setInterval = mockSetInterval;
+if (originalDocument !== undefined) globalThis.document = originalDocument;
 
 const noOpen = [];
 panel.component({

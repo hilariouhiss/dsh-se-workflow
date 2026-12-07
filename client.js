@@ -21,13 +21,6 @@ window.__ModuleLoader__.load({
     const openedReviews = new Set();
     const warnedReviews = new Set();
     const STEP_KEYS = ['triage', 'spec', 'tasks', 'implement', 'verify', 'archive'];
-    const STAGE_LABELS = {
-      assess: 'stageAssess',
-      red: 'stageRed',
-      green: 'stageGreen',
-      verify: 'stageVerify',
-      quick: 'stageQuick',
-    };
     const TIER_LABELS = { s: 'tierS', m: 'tierM', l: 'tierL' };
 
     const dictionaries = {
@@ -42,7 +35,7 @@ window.__ModuleLoader__.load({
         standardHint: '分诊、规格、tasks、每批任务和归档前确认',
         delegatedHint: '只在 material 偏差、阻塞或归档前确认',
         autoOpen: '自动打开待审文档',
-        autoOpenHint: '检测到新的待审文档时自动打开',
+        autoOpenHint: '打开 SDD 工作流面板时，检测到新的待审文档自动打开',
         save: '保存',
         saved: '已保存',
         failed: '保存失败',
@@ -110,7 +103,7 @@ window.__ModuleLoader__.load({
         standardHint: 'Stop at triage, spec, tasks, each batch, and before archive',
         delegatedHint: 'Stop only on material deviations, blockers, or before archive',
         autoOpen: 'Open documents awaiting review automatically',
-        autoOpenHint: 'Open newly detected review documents automatically',
+        autoOpenHint: 'Open new review documents automatically while the SDD workflow panel is open',
         save: 'Save',
         saved: 'Saved',
         failed: 'Save failed',
@@ -603,18 +596,6 @@ window.__ModuleLoader__.load({
         font-size: 12px;
         line-height: 18px;
       }
-      .se-workflow-progress {
-        height: 4px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: var(--dsw-alias-bg-layer-3);
-      }
-      .se-workflow-progress > span {
-        display: block;
-        height: 100%;
-        border-radius: inherit;
-        background: var(--dsw-alias-state-business-primary);
-      }
       .se-workflow-meta {
         flex: none;
         color: var(--dsw-alias-label-tertiary);
@@ -831,15 +812,6 @@ window.__ModuleLoader__.load({
       return h('span', { className: 'se-workflow-badge', 'data-tone': tone }, text);
     }
 
-    function panelRow(label, value) {
-      return h(
-        'div',
-        { className: 'se-workflow-row' },
-        h('span', { className: 'se-workflow-label' }, label),
-        h('span', { className: 'se-workflow-value' }, value),
-      );
-    }
-
     function panelShell(t, badges, content, footer) {
       return h(
         'div',
@@ -893,10 +865,6 @@ window.__ModuleLoader__.load({
      * @param {(key: string) => string} t - locale lookup.
      * @returns {string} label
      */
-    function stageLabel(stage, t) {
-      return t(STAGE_LABELS[stage] ?? stage);
-    }
-
     /**
      * Human label for a change-size tier.
      * @param {string} tier - s/m/l.
@@ -1224,11 +1192,30 @@ window.__ModuleLoader__.load({
             if (alive) setError(String(err));
           }
         };
-        tick();
-        const timer = setInterval(tick, 1000);
+        const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+        let timer = hidden ? null : setInterval(tick, 1000);
+        if (!hidden) tick();
+        const onVisibility = () => {
+          if (typeof document === 'undefined') return;
+          if (document.visibilityState === 'hidden') {
+            if (timer !== null) {
+              clearInterval(timer);
+              timer = null;
+            }
+          } else if (timer === null) {
+            timer = setInterval(tick, 1000);
+            void tick();
+          }
+        };
+        if (typeof document !== 'undefined') {
+          document.addEventListener('visibilitychange', onVisibility);
+        }
         return () => {
           alive = false;
-          clearInterval(timer);
+          if (timer !== null) clearInterval(timer);
+          if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', onVisibility);
+          }
         };
       }, [readState, openReview]);
 
@@ -1324,9 +1311,11 @@ window.__ModuleLoader__.load({
                       },
                       readState: async () => {
                         const root = liveRoot();
+                        const safeSession =
+                          String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
                         const path = root
-                          ? `${root.replace(/\\/g, '/')}/.sdd/state.json`
-                          : '.sdd/state.json';
+                          ? `${root.replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
+                          : `.sdd/sessions/${safeSession}.json`;
                         const result = await ctx.remote.workspaceFiles.read(
                           sessionId,
                           path,

@@ -1,5 +1,7 @@
 /** Functional test of the sdd tool against a scratch project. */
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { createSddTool } from '../lib/tool.js';
 import { beginTurn, stateOf } from '../lib/state.js';
 import { readSnapshot } from '../lib/state-file.js';
@@ -34,7 +36,11 @@ function assertNoUndefined(value, path = 'result') {
 
 const status = await tool.execute({ action: 'status' }, exec);
 assert.equal(status.tier, 'm', 'medium by default');
-assert.equal(readSnapshot(ROOT).sessionId, agent.id, 'snapshot records the session id');
+assert.ok(
+  existsSync(join(ROOT, '.sdd', 'sessions', `${agent.id}.json`)),
+  'session snapshot file is written',
+);
+assert.equal(readSnapshot(ROOT, agent.id).sessionId, agent.id, 'snapshot records the session id');
 assert.ok(status.change, 'reads the in-flight change');
 assert.equal(status.change.name, 'add-multiply');
 assert.equal(status.change.done, 2);
