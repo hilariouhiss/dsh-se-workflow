@@ -1,0 +1,124 @@
+/**
+ * Workflow invariants from the review:
+ * - the tier only rises; a write must not undo an assessment or a manual override
+ * - the current change is chosen consistently (tasks.md mtime, not file size)
+ * - assess rejects paths outside the project and records declared symbols
+ * - the escalator switches actually switch escalation off
+ */
+
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { changeSummary } from '../lib/openspec-state.js';
+import { changeDocuments } from '../lib/provenance.js';
+import { beginTurn, noteAssessment, noteFile, overrideTier, stateOf } from '../lib/state.js';
+import { locateTasks } from '../lib/tasks.js';
+import { createSddTool } from '../lib/tool.js';
+import { resolveConfig } from '../index.js';
+
+const failures = [];
+
+async function test(name, fn) {
+  try {
+    await fn();
+    console.log(`ok ${name}`);
+  } catch (error) {
+    failures.push({ name, error });
+    console.error(`not ok ${name}: ${error.message}`);
+  }
+}
+
+const tiers = { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 };
+
+await test('a write does not undo an assessment escalation', () => {
+  const state = beginTurn({ id: 'inv-assess' }, 1, '给列表加个筛选');
+  noteAssessment(state, { files: ['src/api/x.ts'], publicApi: true }, { crossModule: true });
+  assert.equal(state.tier, 'l');
+  noteFile(state, 'src/a.js', 3);
+  assert.equal(state.tier, 'l', 'assessment escalation survived the write');
+});
+
+await test('a write does not undo a manual override', () => {
+  const state = beginTurn({ id: 'inv-override' }, 1, '改个 typo');
+  overrideTier(state, 'l', '用户要求');
+  noteFile(state, 'src/a.js', 3);
+  assert.equal(state.tier, 'l', 'manual override survived the write');
+});
+
+await test('escalators can be switched off', () => {
+  const state = beginTurn({ id: 'inv-escalator' }, 1, '改个 typo');
+  noteFile(state, 'package.json', 2, {
+    ...tiers,
+    escalators: { newDependency: false, schemaChange: true, publicApi: true },
+  });
+  assert.equal(state.tier, 's', 'a disabled newDependency escalator stays off');
+  noteFile(state, 'package.json', 2, {
+    ...tiers,
+    escalators: { newDependency: true, schemaChange: true, publicApi: true },
+  });
+  assert.equal(state.tier, 'l', 'the enabled escalator still promotes');
+});
+
+await test('the current change is the newest by tasks.md mtime', () => {
+  const root = mkdtempSync(join(tmpdir(), 'inv-change-'));
+  try {
+    const oldSmall = join(root, 'openspec', 'changes', 'old-small');
+    const newBig = join(root, 'openspec', 'changes', 'new-big');
+    mkdirSync(oldSmall, { recursive: true });
+    mkdirSync(newBig, { recursive: true });
+    const now = Date.now();
+    const task = (id) =>
+      `### ${id} · x\n- 文件: a.js\n- 动作: do\n- 完成标准: \`node t.mjs\`\n- 依赖: 无\n- 预期挡位: M\n- 回滚: 无\n`;
+    writeFileSync(join(oldSmall, 'tasks.md'), task('T1'), 'utf8');
+    writeFileSync(join(oldSmall, 'proposal.md'), '# old\n', 'utf8');
+    writeFileSync(join(newBig, 'tasks.md'), task('T1') + task('T2') + task('T3') + task('T4'), 'utf8');
+    writeFileSync(join(newBig, 'proposal.md'), '# new\n', 'utf8');
+    utimesSync(join(oldSmall, 'tasks.md'), new Date(now - 120_000), new Date(now - 120_000));
+    utimesSync(join(newBig, 'tasks.md'), new Date(now), new Date(now));
+    // Directory mtimes point the other way so the old dir-mtime resolver is caught.
+    utimesSync(oldSmall, new Date(now), new Date(now));
+    utimesSync(newBig, new Date(now - 120_000), new Date(now - 120_000));
+
+    assert.equal(changeSummary(root)?.name, 'new-big');
+    assert.equal(locateTasks(root, undefined).change, 'new-big');
+    assert.equal(changeDocuments(root, undefined).change, 'new-big');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+await test('assess validates paths and records symbols and bucket flags', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'inv-assess-tool-'));
+  try {
+    const tool = createSddTool({
+      ctx: { tools: { getAll: () => [] } },
+      config: resolveConfig({}),
+      rootOf: async () => root,
+      stateOf,
+    });
+    const agent = { id: 'inv-assess-tool' };
+    beginTurn(agent, 1, '给列表加个筛选');
+
+    const outside = await tool.execute({ action: 'assess', files: ['../outside/a.ts'] }, { agent });
+    assert.equal(outside.ok, false, 'a path outside the project is rejected');
+
+    const good = await tool.execute(
+      { action: 'assess', files: ['src/api/x.ts'], symbols: ['startServer'] },
+      { agent },
+    );
+    assert.equal(good.ok, true);
+    assert.equal(good.assessed.symbols, 1, 'declared symbols are recorded');
+    assert.equal(good.assessed.publicApi, true, 'an api/ path is public contract');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+if (failures.length > 0) {
+  console.error(`invariants: ${failures.length} failing`);
+  process.exitCode = 1;
+} else {
+  console.log('invariants: all assertions passed');
+}
