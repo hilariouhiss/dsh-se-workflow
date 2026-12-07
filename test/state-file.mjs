@@ -265,4 +265,49 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   rmSync(root, { recursive: true, force: true });
 }
 
+
+// 8) 同一 change、本回合无证据时，快照沿用上一份 evidence/missing（面板不闪回 0）。
+{
+  const root = project();
+  const specPath = join(root, 'openspec', 'changes', 'x', 'specs', 'cap', 'spec.md');
+  writeFileSync(specPath, '<!-- sdd:section id=1 status=confirmed -->\n## ADDED Requirements\n', 'utf8');
+  const first = buildSnapshot({
+    root,
+    status: { ...status, stage: 'green', evidence: { red: 2, green: 3, manual: 0 }, missing: [] },
+    autonomy: 'standard',
+    now,
+  });
+  assert.deepEqual(first.evidence, { red: 2, green: 3, manual: 0 });
+  const carried = buildSnapshot({
+    root,
+    status: { ...status, stage: 'red', evidence: { red: 0, green: 0, manual: 0 }, missing: ['red-test'] },
+    autonomy: 'standard',
+    now,
+    previous: first,
+  });
+  assert.deepEqual(carried.evidence, { red: 2, green: 3, manual: 0 }, '同一 change 沿用 evidence');
+  assert.deepEqual(carried.missing, [], '同一 change 沿用缺口判定');
+
+  const other = join(root, 'openspec', 'changes', 'y');
+  mkdirSync(join(other, 'specs', 'cap'), { recursive: true });
+  writeFileSync(join(other, 'tasks.md'), '### T1 · y\n', 'utf8');
+  const switched = buildSnapshot({
+    root,
+    status: { ...status, evidence: { red: 0, green: 0, manual: 0 }, missing: ['red-test'] },
+    autonomy: 'standard',
+    now,
+    previous: carried,
+  });
+  assert.deepEqual(switched.evidence, { red: 0, green: 0, manual: 0 }, '切换 change 不沿用');
+
+  const fresh = buildSnapshot({
+    root,
+    status: { ...status, evidence: { red: 1, green: 0, manual: 0 }, missing: ['green-test'] },
+    autonomy: 'standard',
+    now,
+    previous: switched,
+  });
+  assert.deepEqual(fresh.evidence, { red: 1, green: 0, manual: 0 }, '新证据优先');
+  rmSync(root, { recursive: true, force: true });
+}
 console.log('state-file tests passed');

@@ -366,6 +366,18 @@ assert.equal(archiveModel.current, 'archive');
 assert.equal(stepOf(archiveModel, 'verify').status, 'done');
 assert.equal(stepOf(archiveModel, 'archive').status, 'current');
 
+// 面板在验证/归档步仍然显示实现证据（快照保留证据后的回归）。
+const verifyTree = module.__test.renderPanel(verifyState, null, t, () => {});
+const verifyNodes = findAll(verifyTree, (node) => node.props?.['data-step']);
+const implementDetail = JSON.stringify(
+  verifyNodes.find((node) => node.props['data-step'] === 'implement'),
+);
+assert.match(implementDetail, /red 1/, '实现节点仍显示红证据');
+assert.match(implementDetail, /green 2/, '实现节点仍显示绿证据');
+const archiveTree = module.__test.renderPanel({ ...verifyState, missing: [] }, null, t, () => {});
+const archiveImplement = findAll(archiveTree, (node) => node.props?.['data-step'] === 'implement');
+assert.match(JSON.stringify(archiveImplement[0]), /red 1/, '进入归档后证据仍显示');
+
 const quickModel = module.__test.deriveSteps({
   ...snapshot,
   tier: 's',
