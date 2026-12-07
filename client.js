@@ -771,34 +771,50 @@ window.__ModuleLoader__.load({
 
     const GUIDE_STYLE = `
       .se-workflow-guide {
+        position: relative;
         display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 10px 12px;
-        border: 0.5px solid var(--dsw-alias-border-l4);
-        border-radius: var(--dsw-radius-lg);
+        align-items: center;
+        gap: 14px;
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 56px;
+        padding: 14px 20px;
+        overflow: hidden;
+        color: var(--dsw-alias-label-primary);
         background: var(--dsw-alias-bg-layer-1);
+        border: 0.5px solid var(--dsw-alias-border-l3);
+        border-radius: var(--dsl-guide-entry-radius, var(--dsw-radius-xl));
+      }
+      @media (hover: hover) {
+        .se-workflow-guide:hover {
+          background: var(--dsw-alias-interactive-bg-hover);
+        }
       }
       .se-workflow-guide-main {
-        display: flex;
-        flex-direction: row;
-        align-items: flex-start;
-        gap: 10px;
-        min-width: 0;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
         padding: 0;
         border: 0;
+        border-radius: 0;
         background: transparent;
-        color: var(--dsw-alias-label-primary);
-        font: inherit;
-        text-align: left;
         cursor: pointer;
       }
+      .se-workflow-guide-main:focus-visible {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: -2px;
+      }
       .se-workflow-guide-icon {
-        display: block;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         flex: none;
-        width: 24px;
-        height: 24px;
-        margin-top: 1px;
+        width: 26px;
+        height: 26px;
+        color: var(--dsw-alias-label-secondary);
+        pointer-events: none;
       }
       .se-workflow-guide-icon svg {
         display: block;
@@ -806,24 +822,28 @@ window.__ModuleLoader__.load({
         height: 100%;
       }
       .se-workflow-guide-copy {
+        position: relative;
         display: flex;
+        flex: 1;
         flex-direction: column;
-        gap: 2px;
+        gap: 3px;
         min-width: 0;
+        pointer-events: none;
       }
       .se-workflow-guide-title {
-        font-size: 13px;
-        font-weight: 500;
-        line-height: 20px;
+        overflow: hidden;
+        font-size: 14px;
+        line-height: 1.4;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
       .se-workflow-guide-desc {
+        overflow: hidden;
         color: var(--dsw-alias-label-tertiary);
-        font-size: 12px;
-        line-height: 18px;
-      }
-      .se-workflow-guide-main:focus-visible {
-        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-        outline-offset: 2px;
+        font-size: 11px;
+        line-height: 1.4;
+        white-space: nowrap;
+        text-overflow: ellipsis;
       }
     `;
 
@@ -884,17 +904,17 @@ window.__ModuleLoader__.load({
             onClick: open,
             'aria-label': description ? `${title} ${description}` : title,
           },
-          h('span', {
-            className: 'se-workflow-guide-icon',
-            'aria-hidden': true,
-            dangerouslySetInnerHTML: { __html: GUIDE_ICON },
-          }),
-          h(
-            'span',
-            { className: 'se-workflow-guide-copy' },
-            h('span', { className: 'se-workflow-guide-title' }, title),
-            description ? h('span', { className: 'se-workflow-guide-desc' }, description) : null,
-          ),
+        ),
+        h('span', {
+          className: 'se-workflow-guide-icon',
+          'aria-hidden': true,
+          dangerouslySetInnerHTML: { __html: GUIDE_ICON },
+        }),
+        h(
+          'span',
+          { className: 'se-workflow-guide-copy', 'aria-hidden': true },
+          h('span', { className: 'se-workflow-guide-title' }, title),
+          description ? h('span', { className: 'se-workflow-guide-desc' }, description) : null,
         ),
       );
     }
