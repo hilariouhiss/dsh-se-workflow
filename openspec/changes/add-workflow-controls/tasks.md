@@ -64,7 +64,7 @@
 
 ### T7 · 工作流面板
 
-- [ ] T7 工作流面板
+- [x] T7 工作流面板
 - 文件: client.js, test/client.mjs
 - 动作: 注册 `se-workflow` 页签类型与 `sidebar.right.pane.tab` 主体；读 `.sdd/state.json`（1s，仅挂载时）；渲染挡位/阶段/证据/缺口/下一步/change/段/任务/偏差/待审列表；补纯函数测试
 - 完成标准: `node test/client.mjs`

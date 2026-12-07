@@ -50,6 +50,23 @@ assert.equal(typeof module.apply, 'function', 'apply 存在');
 // --- config page registration ------------------------------------------------
 const registrations = [];
 const locales = [];
+const tabTypes = [];
+const openedTabs = [];
+const snapshot = {
+  tier: 'm',
+  tierName: 'M',
+  stage: 'red',
+  autonomy: 'standard',
+  autonomyLabel: '标准',
+  next: '写实现',
+  evidence: { red: 1, green: 0, manual: 0 },
+  missing: ['green-test'],
+  change: { name: 'change-x', done: 1, total: 3 },
+  sections: { drafts: [1], confirmed: [2] },
+  deviations: [{ id: 'D1' }],
+  review: { reason: '段 1 待确认', path: 'openspec/changes/x/spec.md' },
+  autoOpenReview: true,
+};
 const ctx = {
   effect(fn) {
     const dispose = fn();
@@ -68,6 +85,24 @@ const ctx = {
   locale: {
     register(namespace, dictionary) {
       locales.push({ namespace, dictionary });
+    },
+  },
+  sidebarRightTabs: {
+    register(definition) {
+      tabTypes.push(definition);
+      return () => {};
+    },
+  },
+  sidebarRight: {
+    openTab(kind) {
+      openedTabs.push(kind);
+    },
+  },
+  remote: {
+    workspaceFiles: {
+      async read() {
+        return { ok: true, value: { text: JSON.stringify(snapshot) } };
+      },
     },
   },
 };
@@ -125,5 +160,37 @@ assert.equal(mutateCalls[0]?.revision, 3, '写入带 revision');
 
 const readonly = config.component({ t, view: 'page', form: undefined });
 assert.match(JSON.stringify(readonly), /readonly/, '无 form 时显示只读提示');
+
+// --- workflow panel type, body, and data read --------------------------------
+assert.ok(module.__test, '提供测试用纯函数');
+const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND);
+assert.ok(tabType, '注册 se-workflow 页签类型');
+assert.equal(typeof tabType.title, 'function');
+assert.equal(tabType.title(''), 'SDD 工作流');
+
+const panel = registrations.find(
+  (entry) =>
+    entry.options.name === 'sidebar.right.pane.tab' &&
+    entry.options.key === module.__test.PANEL_ID,
+);
+assert.ok(panel, '注册工作流面板 body');
+const injected = panel.options.inject('session-1');
+assert.equal(injected.sessionId, 'session-1');
+const read = await injected.readState();
+assert.equal(read.change.name, 'change-x', 'readState 解析状态快照');
+
+const openPanel = findAll(tree, (node) => node.type === 'button' && node.children?.[0] === 'openPanel')[0];
+assert.ok(openPanel, '配置页提供打开面板按钮');
+openPanel.props.onClick();
+assert.deepEqual(openedTabs, ['se-workflow'], '打开右侧栏工作流页签');
+
+const panelTree = module.__test.renderPanel(snapshot, null, t);
+assert.match(JSON.stringify(panelTree), /change-x/, '面板渲染 change');
+assert.match(JSON.stringify(panelTree), /段 1 待确认/, '面板渲染待审项');
+assert.match(
+  JSON.stringify(module.__test.renderPanel(null, null, t)),
+  /panelLoading/,
+  '无快照时显示加载提示',
+);
 
 console.log('client tests passed');
