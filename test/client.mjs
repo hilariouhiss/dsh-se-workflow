@@ -343,6 +343,7 @@ assert.equal(idleNodes[0].props['data-step'], 'triage');
 assert.equal(idleNodes[0].props['data-status'], 'waiting');
 assert.match(JSON.stringify(idleTree), /data-idle/, '空闲态有独立标记');
 assert.match(JSON.stringify(idleTree), /waitingTriage/, '头部显示等待分诊');
+assert.match(JSON.stringify(idleTree), /currentStatus waitingTriage/, '空闲状态自解释');
 assert.doesNotMatch(JSON.stringify(idleTree), /data-current-step/, '空闲不渲染六步列表');
 assert.match(JSON.stringify(idleTree), /idleHint/, '空闲时显示没有进行中的 change');
 assert.doesNotMatch(JSON.stringify(idleTree), /跑完整测试/, '不显示上一轮的 archive 提示');
@@ -356,9 +357,9 @@ assert.equal(
 );
 assert.match(JSON.stringify(taskTree), /1\/3/, '任务节点显示进度');
 assert.match(JSON.stringify(taskTree), /change-x/, '任务节点显示 change 名');
-assert.match(JSON.stringify(taskTree), /tier M/, '挡位 badge 带标签');
-assert.match(JSON.stringify(taskTree), /stage stageRed/, '阶段 badge 带本地化标签');
-assert.match(JSON.stringify(taskTree), /autonomyShort 标准/, '自主 badge 带标签');
+assert.match(JSON.stringify(taskTree), /changeSize tierM/, '改动规模文案自解释');
+assert.match(JSON.stringify(taskTree), /currentStage stageRed/, '当前阶段文案自解释');
+assert.match(JSON.stringify(taskTree), /autonomyLevel 标准/, '放权程度文案自解释');
 
 const styledPanel = JSON.stringify(module.__test.renderPanel(snapshot, null, t, () => {}));
 assert.match(styledPanel, /--dsw-alias-label-primary/, '面板使用 DSH 主题色 token');

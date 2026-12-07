@@ -9,12 +9,13 @@
 - 不渲染六步列表，不显示上一轮的 `next`（避免“再 sdd archive”残留）。
 - 右上角显示 `挡位 M`、`等待分诊`、`自主 标准`；不显示 `阶段 verify`。
 
-## D2 · 状态 badge 带标签
+## D2 · 状态说明自解释
 
-- 挡位：`挡位 ${tierName}`。
-- 阶段：`阶段 ${stageLabel}`，`stageLabel` 把 `assess/red/green/verify/quick` 映射为本地化文案；未知阶段原样。
-- 自主：`自主 ${autonomyLabel}`。
-- 只用现有 `panelBadge` 与 DSH token，不新增 host 依赖。
+- 改动规模：`改动规模 ${tierLabel}`，`tierLabel` 把 `s/m/l` 映射为“小修/中等/重大”。
+- 当前阶段：`当前阶段 ${stageLabel}`，`stageLabel` 把 `assess/red/green/verify/quick` 映射为本地化文案；未知阶段原样。
+- 放权程度：`放权程度 ${autonomyLabel}`（盯紧/标准/放权）。
+- 空闲：`当前状态 等待分诊`；不显示阶段。
+- 只用现有 `panelBadge` 与 DSH token；header 允许换行，避免长文案挤出。
 
 ## D3 · 测试
 

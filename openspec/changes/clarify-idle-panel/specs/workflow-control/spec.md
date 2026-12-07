@@ -8,7 +8,7 @@
 
 ### Requirement: 工作流步骤视图
 
-面板 MUST 在存在进行中的 change 或 draft/confirmed spec 段时，用纵向节点展示“分诊、规格、任务、实现、验证、归档”六个步骤。每个节点 MUST 处于 `done`、`current`、`pending`、`skipped` 之一；当前节点 MUST 高亮；每个节点 MUST 显示一行关键细节。S 挡 MUST 跳过“规格”和“任务”节点。右上角状态 badge MUST 带标签：`挡位 <挡位>`、`阶段 <本地化阶段>`、`自主 <自主挡位>`，MUST NOT 只显示裸值。无进行中的 change 且无 spec 段时，面板 MUST 显示“分诊/等待分诊”的空闲态，MUST NOT 展示六步流程或上一轮的验证/归档提示。待审文档卡片和手动/自动打开 MUST 保留。
+面板 MUST 在存在进行中的 change 或 draft/confirmed spec 段时，用纵向节点展示“分诊、规格、任务、实现、验证、归档”六个步骤。每个节点 MUST 处于 `done`、`current`、`pending`、`skipped` 之一；当前节点 MUST 高亮；每个节点 MUST 显示一行关键细节。S 挡 MUST 跳过“规格”和“任务”节点。右上角状态 MUST 用自解释的文案：`改动规模 <小修/中等/重大>`、`当前阶段 <本地化阶段>`、`放权程度 <盯紧/标准/放权>`；无进行中的 change 时显示 `当前状态 等待分诊`。MUST NOT 只显示裸值（如 `m`、`verify`、`标准`）。无进行中的 change 且无 spec 段时，面板 MUST 显示“分诊/等待分诊”的空闲态，MUST NOT 展示六步流程或上一轮的验证/归档提示。待审文档卡片和手动/自动打开 MUST 保留。
 
 #### Scenario: 无进行中的 change
 
@@ -25,10 +25,10 @@
 - **WHEN** 快照有 change 或 spec 段
 - **THEN** 面板显示六个节点，当前节点高亮并带一行细节
 
-#### Scenario: 状态 badge 自解释
+#### Scenario: 状态说明自解释
 
 - **WHEN** 面板显示右上角状态
-- **THEN** 显示“挡位 M”“阶段 验证”“自主 标准”这类带标签的文案，而不是裸值
+- **THEN** 显示“改动规模 中等”“当前阶段 验证”“放权程度 标准”这类带标签的文案，而不是 `m`、`verify`、`标准` 裸值；空闲时显示“当前状态 等待分诊”
 
 #### Scenario: 规格草稿
 

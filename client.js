@@ -28,6 +28,7 @@ window.__ModuleLoader__.load({
       verify: 'stageVerify',
       quick: 'stageQuick',
     };
+    const TIER_LABELS = { s: 'tierS', m: 'tierM', l: 'tierL' };
 
     const dictionaries = {
       zh: {
@@ -65,6 +66,13 @@ window.__ModuleLoader__.load({
         idleHint: '没有进行中的 change；有新需求先 sdd status。',
         waitingTriage: '等待分诊',
         autonomyShort: '自主',
+        autonomyLevel: '放权程度',
+        changeSize: '改动规模',
+        currentStage: '当前阶段',
+        currentStatus: '当前状态',
+        tierS: '小修',
+        tierM: '中等',
+        tierL: '重大',
         stageAssess: '影响面',
         stageRed: '红测试',
         stageGreen: '绿测试',
@@ -120,6 +128,13 @@ window.__ModuleLoader__.load({
         idleHint: 'No active change; run sdd status when a new request starts.',
         waitingTriage: 'Waiting at triage',
         autonomyShort: 'Autonomy',
+        autonomyLevel: 'Autonomy',
+        changeSize: 'Change size',
+        currentStage: 'Stage',
+        currentStatus: 'Status',
+        tierS: 'Small',
+        tierM: 'Medium',
+        tierL: 'Large',
         stageAssess: 'Impact',
         stageRed: 'Red test',
         stageGreen: 'Green test',
@@ -254,11 +269,12 @@ window.__ModuleLoader__.load({
       .se-workflow-header {
         display: flex;
         flex: none;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 6px 8px;
         box-sizing: border-box;
-        height: 38px;
-        padding: 0 12px;
+        min-height: 38px;
+        padding: 8px 12px;
         border-bottom: 0.5px solid var(--dsw-alias-border-l3);
       }
       .se-workflow-title {
@@ -597,6 +613,16 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Human label for a change-size tier.
+     * @param {string} tier - s/m/l.
+     * @param {(key: string) => string} t - locale lookup.
+     * @returns {string} label
+     */
+    function tierLabel(tier, t) {
+      return t(TIER_LABELS[tier] ?? tier);
+    }
+
+    /**
      * Derive the six-step progress model from a snapshot.
      * @param {object} state - workflow snapshot.
      * @returns {{ current: string, steps: Array<{ key: string, status: string }>, idle: boolean }} model
@@ -702,15 +728,22 @@ window.__ModuleLoader__.load({
       const stepModel = deriveSteps(state);
       const idle = stepModel.idle;
       const badges = [];
-      if (state.tierName ?? state.tier) {
-        badges.push(panelBadge(`${t('tier')} ${state.tierName ?? state.tier}`, 'neutral'));
+      if (state.tier) {
+        badges.push(panelBadge(`${t('changeSize')} ${tierLabel(state.tier, t)}`, 'neutral'));
       }
       if (state.stage && !idle) {
-        badges.push(panelBadge(`${t('stage')} ${stageLabel(state.stage, t)}`, 'business'));
+        badges.push(panelBadge(`${t('currentStage')} ${stageLabel(state.stage, t)}`, 'business'));
       }
-      if (idle) badges.push(panelBadge(t('waitingTriage'), 'neutral'));
+      if (idle) {
+        badges.push(panelBadge(`${t('currentStatus')} ${t('waitingTriage')}`, 'neutral'));
+      }
       if (state.autonomyLabel ?? state.autonomy) {
-        badges.push(panelBadge(`${t('autonomyShort')} ${state.autonomyLabel ?? state.autonomy}`, 'neutral'));
+        badges.push(
+          panelBadge(
+            `${t('autonomyLevel')} ${state.autonomyLabel ?? t(state.autonomy)}`,
+            'neutral',
+          ),
+        );
       }
 
       const stepList = h(
