@@ -21,11 +21,20 @@ assert.equal(legacy.autoOpenReview, true, '旧配置补默认自动打开');
 assert.equal(resolveConfig({ autonomy: 'delegated' }).autonomy, 'delegated');
 assert.equal(resolveConfig({ autoOpenReview: false }).autoOpenReview, false);
 
-// 非法取值在激活时拒绝，并指出字段。
-for (const bad of ['yolo', 'Standard', 1, null]) {
+// 非法取值在激活时拒绝，并指出字段与合法值。
+assert.throws(
+  () => resolveConfig({ autonomy: 'yolo' }),
+  /supervised.*standard.*delegated/,
+  '错误里应列出合法取值',
+);
+for (const bad of ['Standard', 1, null]) {
   assert.throws(() => resolveConfig({ autonomy: bad }), /autonomy/, `非法挡位 ${String(bad)} 应拒绝`);
 }
 assert.throws(() => resolveConfig({ autoOpenReview: 'yes' }), /autoOpenReview/, '非布尔自动打开应拒绝');
+
+// 未知字段保留，null 等同缺省。
+assert.equal(resolveConfig({ foo: 1 }).foo, 1);
+assert.equal(resolveConfig(null).autonomy, 'standard');
 
 // 输入对象不被修改。
 const raw = { autonomy: 'supervised' };

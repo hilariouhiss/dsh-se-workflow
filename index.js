@@ -15,7 +15,7 @@ import { attachGate } from './lib/gate.js';
 import { loadSkillPack } from './lib/skills.js';
 import { loadPonytailSkill } from './lib/ponytail.js';
 import { createRootOf } from './lib/root.js';
-import { autonomyPrompt } from './lib/autonomy.js';
+import { AUTONOMY_LEVELS, autonomyPrompt } from './lib/autonomy.js';
 
 export const name = 'se-workflow';
 export const inject = ['tools'];
@@ -47,9 +47,6 @@ const PROMPT = [
  * @param {object} raw - config from the loader row.
  * @returns {object} resolved config
  */
-/** 自主挡位：盯紧 / 标准 / 放权（顺序即由紧到松）。 */
-const AUTONOMY_LEVELS = ['supervised', 'standard', 'delegated'];
-
 export function resolveConfig(raw) {
   const value = raw && typeof raw === 'object' ? raw : {};
   const autonomy = value.autonomy === undefined ? DEFAULTS.autonomy : value.autonomy;

@@ -1,6 +1,6 @@
 /** 状态快照：组装、review 判定、原子写入与 revision 稳定性。 */
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -45,6 +45,7 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   assert.equal(snapshot.revision, 1, '首次写入 revision 从 1 开始');
   assert.equal(snapshot.tier, 'm');
   assert.equal(snapshot.autonomy, 'standard');
+  assert.equal(snapshot.autoOpenReview, true, '默认自动打开写入快照');
   assert.equal(snapshot.review.kind, 'spec-section');
   assert.ok(snapshot.review.path.startsWith('openspec/'));
 
@@ -54,6 +55,14 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   const read = readSnapshot(root);
   assert.equal(read.revision, 1);
   assert.equal(read.review.section, '1');
+
+  const secondWrite = writeSnapshot(root, read);
+  assert.equal(secondWrite.ok, true, '重复写入可覆盖');
+  assert.deepEqual(
+    readdirSync(join(root, '.sdd')).filter((name) => name.endsWith('.tmp')),
+    [],
+    '不残留临时文件',
+  );
 
   // 2) 内容不变时 revision 不变（避免轮询重复打开同一文档）。
   const again = buildSnapshot({
@@ -77,16 +86,66 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   rmSync(root, { recursive: true, force: true });
 }
 
-// 4) 无 draft 且有 tasks 时 review 指向 tasks.md。
+// 4) tasks 只在被写过之后提醒一次；done > 0 不再提醒。
 {
   const root = project();
   const spec = join(root, 'openspec', 'changes', 'x', 'specs', 'cap', 'spec.md');
   writeFileSync(spec, '<!-- sdd:section id=1 status=confirmed -->\n## ADDED Requirements\n', 'utf8');
   const tasks = join(root, 'openspec', 'changes', 'x', 'tasks.md');
   writeFileSync(tasks, '### T1 · 任务\n\n- [ ] T1 任务\n- 文件: a.js\n', 'utf8');
-  const review = deriveReview(root);
-  assert.equal(review.kind, 'tasks');
-  assert.equal(review.path, 'openspec/changes/x/tasks.md');
+  const first = buildSnapshot({ root, status, autonomy: 'standard', now: new Date() });
+  assert.equal(first.review.kind, 'tasks', '首次快照提醒 tasks');
+  assert.equal(writeSnapshot(root, first).ok, true);
+
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  const second = buildSnapshot({
+    root,
+    status,
+    autonomy: 'standard',
+    now: new Date(Date.now() + 1000),
+    previous: readSnapshot(root),
+  });
+  assert.equal(second.review, null, 'tasks 没再改就不重复提醒');
+
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  writeFileSync(tasks, `${readFileSync(tasks, 'utf8')}\n`, 'utf8');
+  const third = buildSnapshot({
+    root,
+    status,
+    autonomy: 'standard',
+    now: new Date(Date.now() + 2000),
+    previous: readSnapshot(root),
+  });
+  assert.equal(third.review.kind, 'tasks', 'tasks 被改后再次提醒');
+
+  writeFileSync(tasks, '### T1 · 任务\n\n- [x] T1 任务\n- 文件: a.js\n', 'utf8');
+  const done = buildSnapshot({
+    root,
+    status,
+    autonomy: 'standard',
+    now: new Date(Date.now() + 3000),
+    previous: readSnapshot(root),
+  });
+  assert.equal(done.review, null, 'done > 0 不再提醒 tasks');
+  rmSync(root, { recursive: true, force: true });
+}
+
+// 4b) 三种来源同时存在时 spec 段优先。
+{
+  const root = project();
+  const tasks = join(root, 'openspec', 'changes', 'x', 'tasks.md');
+  writeFileSync(tasks, '### T1 · 任务\n\n- [ ] T1 任务\n- 文件: a.js\n', 'utf8');
+  addDeviation(root, { taskId: 'T1', affects: ['interface'], note: '契约变更' });
+  assert.equal(deriveReview(root).kind, 'spec-section');
+  rmSync(root, { recursive: true, force: true });
+}
+
+// 4c) 损坏的快照按不存在处理。
+{
+  const root = project();
+  mkdirSync(join(root, '.sdd'), { recursive: true });
+  writeFileSync(join(root, '.sdd', 'state.json'), '{not json', 'utf8');
+  assert.equal(readSnapshot(root), null);
   rmSync(root, { recursive: true, force: true });
 }
 
@@ -125,10 +184,24 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   const result = await tool.execute({ action: 'status' }, { agent });
   assert.equal(result.ok, true);
   assert.equal(result.autonomy, 'standard', 'status 带挡位');
+  assert.equal(result.autonomyLabel, '标准');
+  assert.match(result.stops, /spec 全部写完/, 'status 带停点');
+  const text = tool.output.render({ action: 'status' }, result)[0].text;
+  assert.match(text, /自主挡位：标准/, '文本带挡位');
+  assert.match(text, /下一步：/, '文本带下一步');
   const snapshot = readSnapshot(root);
   assert.ok(snapshot, '工具写入快照');
   assert.equal(snapshot.tier, state.tier);
+  assert.equal(snapshot.autoOpenReview, true);
   assert.equal(snapshot.review.kind, 'spec-section');
+  const manual = buildSnapshot({
+    root,
+    status,
+    autonomy: 'standard',
+    autoOpenReview: false,
+    now: new Date(),
+  });
+  assert.equal(manual.autoOpenReview, false, '关闭自动打开写入快照');
   rmSync(root, { recursive: true, force: true });
 }
 

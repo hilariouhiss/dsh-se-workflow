@@ -59,7 +59,7 @@
 - **WHEN** 用户把挡位从 `standard` 改为 `delegated` 后运行 `sdd status`
 - **THEN** 技能说明与 `status` 的停点都按 `delegated` 执行
 
-<!-- sdd:section id=2 status=confirmed -->
+<!-- sdd:section id=2 status=draft -->
 
 ### Requirement: 配置页
 
@@ -90,8 +90,13 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 #### Scenario: 状态落盘
 
-- **WHEN** 用户运行 `sdd status`
+- **WHEN** 用户运行 `sdd status` 且快照内容发生变化
 - **THEN** .sdd/state.json 被更新，`revision` 递增，内容与工具结果一致
+
+#### Scenario: 相同内容不递增
+
+- **WHEN** 连续运行 `sdd status` 且快照内容没有变化
+- **THEN** `revision` 保持不变，避免面板轮询时重复打开同一份待审文档
 
 #### Scenario: 写盘失败
 

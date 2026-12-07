@@ -15,8 +15,8 @@
 ### T2 · 挡位状态、status 文本与技能
 
 - [x] T2 挡位状态、status 文本与技能
-- 文件: lib/state.js, lib/tool.js, index.js, skills/se-rules/SKILL.md, skills/se-spec/SKILL.md, skills/se-tdd/SKILL.md, test/autonomy.mjs
-- 动作: 在 agent 状态中记录挡位与停点；`sdd status` 返回并渲染 `autonomy`、`stops`；prompt 段落注入当前挡位；三个技能把固定停点改为按挡位执行；新增测试覆盖三档停点矩阵与技能文本
+- 文件: lib/autonomy.js, lib/tool.js, index.js, skills/se-rules/SKILL.md, skills/se-spec/SKILL.md, skills/se-tdd/SKILL.md, test/autonomy.mjs
+- 动作: 新增 `lib/autonomy.js`（挡位枚举、标签、停点、prompt）；`lib/tool.js` 的 status 返回 `autonomy`/`autonomyLabel`/`stops` 并渲染；`index.js` 在 prompt 里追加挡位文本；三个技能把固定停点改为按挡位执行；测试覆盖三档停点、技能文本、status 文本与换挡位
 - 完成标准: `node test/autonomy.mjs` 且 `node test/smoke.mjs`
 - 依赖: T1
 - 预期挡位: M
@@ -25,8 +25,8 @@
 ### T3 · 状态快照与 review 判定
 
 - [x] T3 状态快照与 review 判定
-- 文件: lib/state-file.js, lib/sections.js, lib/deviations.js, test/state-file.mjs
-- 动作: 新增快照组装与原子写（版本、递增 revision、挡位/阶段/证据/缺口/change/偏差）；从 draft 段、tasks 文件、material 偏差派生 `review` 请求；路径限制在项目根内；写失败返回可读错误
+- 文件: lib/state-file.js, test/state-file.mjs
+- 动作: 新增快照组装与原子写（版本、内容变化时递增 revision、挡位/阶段/证据/缺口/change/偏差/autoOpenReview）；从 draft 段、刚写的 tasks、material 偏差派生 `review` 请求；路径限制在项目根内；写失败返回可读错误；不残留临时文件
 - 完成标准: `node test/state-file.mjs`
 - 依赖: T2
 - 预期挡位: M
@@ -35,8 +35,8 @@
 ### T4 · 接入 sdd 工具
 
 - [x] T4 接入 sdd 工具
-- 文件: lib/tool.js, test/state-file.mjs, test/integration.mjs
-- 动作: 每个 `sdd` 动作成功后写快照，失败把 `snapshotError` 附在结果上；`status` 文本包含挡位与停点；列表/详情的正常返回不受写盘失败影响；集成测试用临时项目根验证
+- 文件: lib/tool.js, test/state-file.mjs
+- 动作: 每个 `sdd` 动作成功后写快照，失败把 `snapshotError` 附在结果上（status/doctor 文本可见）；`status` 的返回值与文本包含挡位与停点；写盘失败不影响工具结果；工具集成验证放在 `test/state-file.mjs`（临时项目根）
 - 完成标准: `node test/state-file.mjs` 且 `node test/integration.mjs`
 - 依赖: T1, T2, T3
 - 预期挡位: M
@@ -75,7 +75,7 @@
 ### T8 · 自动打开与收尾
 
 - [ ] T8 自动打开与收尾
-- 文件: client.js, docs/DETAIL.md, locale/zh.json, locale/en.json, package.json, test/client.mjs
+- 文件: client.js, docs/DETAIL.md, docs/PLAN.md, locale/zh.json, locale/en.json, package.json, test/client.mjs
 - 动作: 对新的 `(path, revision)` review 用文档预览打开并去重；`autoOpenReview` 关闭时只显示列表；更新 DETAIL 与插件描述；升版本（0.5.0）；打包并安装后手验新会话
 - 完成标准: `node test/client.mjs` 且安装后新会话能看到配置页与“SDD 工作流”页签
 - 依赖: T6, T7

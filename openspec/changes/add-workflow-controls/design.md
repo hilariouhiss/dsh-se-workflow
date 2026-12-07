@@ -31,7 +31,7 @@
 
 新增配置字段：`autonomy`（默认 `standard`）、`autoOpenReview`（默认 `true`）；保留现有字段。`index.js#resolveConfig` 负责合并默认值并校验：`autonomy` 只接受 `supervised` / `standard` / `delegated`，非法值在激活时抛错并指出合法取值；`autoOpenReview` 强制布尔。Plugins 配置页使用页面提供的 `ConfigPageForm`（`form.state` / `form.mutate`）读写行配置；取不到 `form` 时退化为只读展示并提示改 YAML，不静默失败。
 
-替代方案：引入 `@deepseek-ai/schemastery` 并 `export const Config`。被否：本机 registry 不可达，安装会失败；手写校验足够覆盖两个字段，且与现有 `resolveConfig` 的合并逻辑同址。
+替代方案：引入 @deepseek-ai/schemastery 并 `export const Config`。被否：本机 registry 不可达，安装会失败；手写校验足够覆盖两个字段，且与现有 `resolveConfig` 的合并逻辑同址。
 
 ### D2. 挡位由配置派生，停点集中在一处
 
@@ -41,14 +41,14 @@
 
 ### D3. 状态快照写 .sdd/state.json
 
-Host 每次 `sdd` 动作后组装 `{ version, revision, updatedAt, root, sessionId?, autonomy, tier, stage, evidence, gates, missing, next, change, deviations, review }`，先写临时文件再 rename；失败时在工具结果加 `snapshotError`，不影响其余结果。`revision` 只在快照内容变化时 +1（`updatedAt` 不参与比较），这样面板轮询不会把同一份待审文档反复打开。`review` 只保留当前最需要用户看的一条（spec 段 > tasks > material 偏差）。
+Host 每次 `sdd` 动作后组装 `{ version, revision, updatedAt, root, sessionId?, autonomy, autonomyLabel, stops, autoOpenReview, tier, stage, evidence, gates, missing, next, change, sections, deviations, review }`，先写临时文件再 rename；失败时在工具结果加 `snapshotError`，不影响其余结果。`revision` 只在快照内容变化时 +1（`updatedAt` 不参与比较），这样面板轮询不会把同一份待审文档反复打开。`review` 只保留当前最需要用户看的一条（spec 段 > tasks > material 偏差）。`autoOpenReview` 直接写入快照，面板不需要回读行配置。
 
 替代方案：session projection + `wire.view`。被否（本批）：需要把文件派生状态折进事件 fold，改动面大于收益；轮询 1 秒在面板可见时才发生，成本可控。
 
 ### D4. 待审请求的判定
 
 - 有 draft spec 段：`{ kind: 'spec-section', path: <spec 文件>, section: <id>, reason: '段 N 待确认' }`
-- tasks 文件存在且本次刚写完/被修改：`{ kind: 'tasks', path: <tasks 文件>, reason: '任务清单待确认' }`
+- tasks 文件存在、`done` 为 0，且 mtime 晚于上一份快照的 `updatedAt`（刚被写/改）：`{ kind: 'tasks', path: <tasks 文件>, reason: '任务清单待确认' }`
 - 有 material 偏差未解决：`{ kind: 'deviation', path: <spec 或偏差说明>, reason }`，面板同时列偏差原文。
 
 路径一律相对项目根；`..` 或绝对路径不进入 `review`。
@@ -84,4 +84,4 @@ Client 记住已打开的 `(path, revision)` 集合；仅当 `autoOpenReview` �
 
 ## Open Questions
 
-- Client 到底用哪个服务读工作区文件、用哪个 helper 构造 `dsh-resource` 地址：用只读探针在第一批末回答，不改变规格或任务拆分。
+- Client 到底用哪个服务读工作区文件、用哪个 helper 构造 `dsh-resource` 地址：T5 开始前用一个只读探针回答（不改规格与任务拆分）。`autoOpenReview` 已写入快照，面板不需要回读行配置这一点已确定。
