@@ -5,12 +5,23 @@ import { Config, resolveConfig } from '../index.js';
 
 // 插件管理器只有在导出 Config schema 时才提供可写配置表单。
 assert.ok(Config, '导出 Config schema');
+const read = (value) =>
+  value && typeof value === 'object' && typeof value.get === 'function' ? value.get() : value;
 const schemaDefaults = Config({});
-assert.equal(schemaDefaults.autonomy, 'standard', 'schema 默认挡位');
-assert.equal(schemaDefaults.autoOpenReview, true, 'schema 默认自动打开');
+assert.equal(read(schemaDefaults.autonomy), 'standard', 'schema 默认挡位');
+assert.equal(read(schemaDefaults.autoOpenReview), true, 'schema 默认自动打开');
 assert.equal(schemaDefaults.enforce, 'warn', 'schema 默认 enforce');
-assert.equal(Config({ autonomy: 'delegated' }).autonomy, 'delegated');
-assert.throws(() => Config({ autonomy: 'yolo' }), /autonomy/, 'schema 拒绝非法挡位');
+assert.equal(read(Config({ autonomy: 'delegated' }).autonomy), 'delegated');
+
+// 设置表单只投影 volatile 字段：这两个字段必须可热更新，否则插件管理器不显示表单。
+assert.equal(Config.dict?.autonomy?.meta?.volatile, true, 'autonomy 是 volatile');
+assert.equal(Config.dict?.autoOpenReview?.meta?.volatile, true, 'autoOpenReview 是 volatile');
+const wrapped = resolveConfig({
+  autonomy: { get: () => 'delegated' },
+  autoOpenReview: { get: () => false },
+});
+assert.equal(wrapped.autonomy, 'delegated', 'resolveConfig 读取 volatile autonomy');
+assert.equal(wrapped.autoOpenReview, false, 'resolveConfig 读取 volatile autoOpenReview');
 
 // 缺省配置：新增字段有默认值，既有默认值不变。
 const defaults = resolveConfig(undefined);

@@ -34,8 +34,9 @@ export const Config = z.object({
   skillPack: z.boolean().default(true),
   autonomy: z
     .union([z.const('supervised'), z.const('standard'), z.const('delegated')])
-    .default('standard'),
-  autoOpenReview: z.boolean().default(true),
+    .default('standard')
+    .volatile(),
+  autoOpenReview: z.boolean().default(true).volatile(),
   projectRoot: z.string(),
   tiers: z
     .object({
@@ -87,6 +88,11 @@ const PROMPT = [
   '细则见 se-rules 技能。',
 ].join('\n');
 
+function readField(container, key) {
+  const value = container && typeof container === 'object' ? container[key] : undefined;
+  return value && typeof value === 'object' && typeof value.get === 'function' ? value.get() : value;
+}
+
 /**
  * Merge the row config over defaults.
  * @param {object} raw - config from the loader row.
@@ -94,12 +100,14 @@ const PROMPT = [
  */
 export function resolveConfig(raw) {
   const value = raw && typeof raw === 'object' ? raw : {};
-  const autonomy = value.autonomy === undefined ? DEFAULTS.autonomy : value.autonomy;
+  const rawAutonomy = readField(value, 'autonomy');
+  const autonomy = rawAutonomy === undefined ? DEFAULTS.autonomy : rawAutonomy;
   if (!AUTONOMY_LEVELS.includes(autonomy)) {
     throw new Error(`autonomy 必须是 supervised / standard / delegated，收到：${String(autonomy)}`);
   }
+  const rawAutoOpenReview = readField(value, 'autoOpenReview');
   const autoOpenReview =
-    value.autoOpenReview === undefined ? DEFAULTS.autoOpenReview : value.autoOpenReview;
+    rawAutoOpenReview === undefined ? DEFAULTS.autoOpenReview : rawAutoOpenReview;
   if (typeof autoOpenReview !== 'boolean') {
     throw new Error(`autoOpenReview 必须是布尔值，收到：${String(autoOpenReview)}`);
   }
@@ -145,6 +153,18 @@ function newestUserText(messages) {
  */
 export function apply(ctx, rawConfig) {
   const config = resolveConfig(rawConfig);
+  const readLive = (key, fallback) => {
+    const value = readField(rawConfig, key);
+    return value ?? fallback;
+  };
+  const getAutonomy = () => {
+    const live = readLive('autonomy', config.autonomy);
+    return AUTONOMY_LEVELS.includes(live) ? live : config.autonomy;
+  };
+  const getAutoOpenReview = () => {
+    const live = readLive('autoOpenReview', config.autoOpenReview);
+    return typeof live === 'boolean' ? live : config.autoOpenReview;
+  };
 
   // The live working directory (Session projection) beats header.cwd: a
   // Session can be created in one workspace and `cd` into another.
@@ -167,7 +187,7 @@ export function apply(ctx, rawConfig) {
   });
 
   try {
-    ctx.tools.register(createSddTool({ ctx, config, rootOf, stateOf }));
+    ctx.tools.register(createSddTool({ ctx, config, rootOf, stateOf, getAutonomy, getAutoOpenReview }));
   } catch (error) {
     ctx.logger?.error?.('se-workflow: sdd tool registration failed', error);
   }
