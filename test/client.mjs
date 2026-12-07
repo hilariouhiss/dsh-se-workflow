@@ -172,6 +172,7 @@ const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND
 assert.ok(tabType, '注册 se-workflow 页签类型');
 assert.equal(typeof tabType.title, 'function');
 assert.equal(tabType.title(''), 'SDD 工作流');
+assert.equal(tabType.guide?.[0]?.title(), 'SDD 工作流', '右侧栏 guide 入口可见');
 
 const panel = registrations.find(
   (entry) =>

@@ -284,6 +284,14 @@ window.__ModuleLoader__.load({
               id: PANEL_ID,
               kind: PANEL_KIND,
               title: () => 'SDD 工作流',
+              guide: [
+                {
+                  id: 'workflow',
+                  order: 10,
+                  title: () => 'SDD 工作流',
+                  description: () => '查看当前流程、证据与待审文档',
+                },
+              ],
             }),
           'se-workflow: workflow panel type',
         );
