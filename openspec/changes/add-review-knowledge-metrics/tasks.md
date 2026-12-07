@@ -14,7 +14,7 @@
 
 ### T9 · 审查结论与归档联动
 
-- [ ] T9 审查结论与归档联动
+- [x] T9 审查结论与归档联动
 - 文件: lib/review.js, lib/tool.js, test/review.mjs
 - 动作: review record/resolve 原子写 .sdd/reviews.json；status 显示未解决 blocker/suggestion 数；archive 在存在未解决 blocker 时返回 ok=false 且不调用 openspec CLI
 - 完成标准: `node test/review.mjs` 通过：有 blocker 时 archive 拒绝并列出 id，resolve 后放行，suggestion 不阻断

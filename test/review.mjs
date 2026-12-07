@@ -1,6 +1,6 @@
 /** B3/T8: review prepare builds a checklist from confirmed sections only. */
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSddTool } from '../lib/tool.js';
 import { beginTurn, stateOf } from '../lib/state.js';
@@ -68,6 +68,54 @@ try {
     assert.ok(rubricText.includes(blocker), `rubric keeps ${blocker} as a blocker`);
   }
   assert.equal(prepared.subagent, undefined, 'prepare never dispatches a subagent');
+
+  // --- T9: records, status findings, and the archive gate --------------------
+  const recorded = await tool.execute(
+    { action: 'review', sub: 'record', kind: 'blocker', note: '缺少边界用例', assertion: 'S1-S1', name: 'demo' },
+    { agent },
+  );
+  assert.equal(recorded.ok, true, 'review record succeeds');
+  assert.match(recorded.review.id, /^R\d+$/, 'record gets a stable id');
+  assert.equal(recorded.review.kind, 'blocker');
+  assert.equal(recorded.review.status, 'open');
+  assert.match(readFileSync(join(root, '.sdd', 'reviews.json'), 'utf8'), /缺少边界用例/);
+
+  const status = await tool.execute({ action: 'status' }, { agent });
+  assert.equal(status.findings.blockers, 1, 'status counts open blockers');
+  assert.match(tool.output.render({ action: 'status' }, status)[0].text, /blocker/, 'status text mentions the blocker');
+
+  const blocked = await tool.execute({ action: 'archive', name: 'demo' }, { agent });
+  assert.equal(blocked.ok, false, 'an open blocker blocks archive');
+  assert.deepEqual(blocked.blockers, [recorded.review.id], 'the blocker id is returned');
+  assert.equal(blocked.code, undefined, 'archive never reaches the CLI');
+
+  const resolved = await tool.execute(
+    { action: 'review', sub: 'resolve', id: recorded.review.id, name: 'demo' },
+    { agent },
+  );
+  assert.equal(resolved.ok, true, 'resolve succeeds');
+  assert.equal(resolved.findings.blockers, 0, 'resolve clears the blocker');
+
+  // A suggestion must not block archive; inject a fake CLI so no process spawns.
+  const suggestion = await tool.execute(
+    { action: 'review', sub: 'record', kind: 'suggestion', note: '可以补个注释', name: 'demo' },
+    { agent },
+  );
+  assert.equal(suggestion.review.kind, 'suggestion');
+  const calls = [];
+  const toolWithCli = createSddTool({
+    ctx: { tools: { definitions: () => [] } },
+    config: { tiers: {}, escalators: {} },
+    rootOf: async () => root,
+    stateOf,
+    runCliFn: async (name, args) => {
+      calls.push([name, [...args]]);
+      return { ok: true, code: 0, stdout: '', stderr: '' };
+    },
+  });
+  const allowed = await toolWithCli.execute({ action: 'archive', name: 'demo' }, { agent });
+  assert.equal(allowed.ok, true, 'suggestions do not block archive');
+  assert.deepEqual(calls[0], ['openspec', ['archive', 'demo', '--yes']], 'archive runs the CLI only after the gate');
 
   writeFileSync(spec, '<!-- sdd:section id=3 status=draft -->\n### Requirement: 丙\n要求丙。\n', 'utf8');
   const none = await tool.execute({ action: 'review', sub: 'prepare', name: 'demo' }, { agent });
