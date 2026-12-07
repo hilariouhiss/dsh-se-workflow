@@ -164,6 +164,13 @@ const form = {
 };
 const t = (key) => key;
 const tree = config.component({ t, view: 'page', form });
+assert.match(JSON.stringify(tree), /--dsw-alias-label-primary/, '配置页使用 DSH token');
+assert.match(JSON.stringify(tree), /se-workflow-option/, '确认节奏用卡片式选项');
+assert.match(JSON.stringify(tree), /se-workflow-switch/, '自动打开用开关');
+assert.ok(
+  findAll(tree, (node) => node.props?.['data-selected'] === true).length > 0,
+  '当前挡位选项高亮',
+);
 
 const delegated = findAll(tree, (node) => node.props?.['data-autonomy'] === 'delegated')[0];
 assert.ok(delegated, '渲染挡位单选');
@@ -344,6 +351,8 @@ assert.equal(idleNodes[0].props['data-step'], 'triage');
 assert.equal(idleNodes[0].props['data-status'], 'waiting');
 assert.match(JSON.stringify(idleTree), /data-idle/, '空闲态有独立标记');
 assert.match(JSON.stringify(idleNodes[0]), /waitingTriage/, '空闲节点显示等待分诊');
+const idleFooter = findAll(idleTree, (node) => node.props?.className === 'se-workflow-footer')[0];
+assert.match(JSON.stringify(idleFooter), /confirmPace/, '空闲时也显示确认节奏');
 assert.doesNotMatch(JSON.stringify(idleTree), /data-current-step/, '空闲不渲染六步列表');
 assert.match(JSON.stringify(idleTree), /idleHint/, '空闲时显示没有进行中的 change');
 assert.doesNotMatch(JSON.stringify(idleTree), /跑完整测试/, '不显示上一轮的 archive 提示');
@@ -357,6 +366,10 @@ assert.equal(
 );
 assert.match(JSON.stringify(taskTree), /1\/3/, '任务节点显示进度');
 assert.match(JSON.stringify(taskTree), /change-x/, '任务节点显示 change 名');
+const taskFooter = findAll(taskTree, (node) => node.props?.className === 'se-workflow-footer')[0];
+assert.ok(taskFooter, '面板有底部状态区');
+assert.match(JSON.stringify(taskFooter), /confirmPace/, '底部显示确认节奏');
+assert.match(JSON.stringify(taskFooter), /standard/, '底部显示当前确认节奏');
 const taskHeader = findAll(taskTree, (node) => node.props?.className === 'se-workflow-header')[0];
 assert.ok(taskHeader, '有面板头');
 const headerText = JSON.stringify(taskHeader);

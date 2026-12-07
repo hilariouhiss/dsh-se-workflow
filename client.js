@@ -38,7 +38,11 @@ window.__ModuleLoader__.load({
         supervised: '步步确认',
         standard: '关键点确认',
         delegated: '少打断',
+        supervisedHint: '每个 spec 段和每个任务后都停下来确认',
+        standardHint: '分诊、规格、tasks、每批任务和归档前确认',
+        delegatedHint: '只在 material 偏差、阻塞或归档前确认',
         autoOpen: '自动打开待审文档',
+        autoOpenHint: '检测到新的待审文档时自动打开',
         save: '保存',
         saved: '已保存',
         failed: '保存失败',
@@ -101,7 +105,11 @@ window.__ModuleLoader__.load({
         supervised: 'Every step',
         standard: 'Key points',
         delegated: 'Minimal interruptions',
+        supervisedHint: 'Stop after every spec section and every task',
+        standardHint: 'Stop at triage, spec, tasks, each batch, and before archive',
+        delegatedHint: 'Stop only on material deviations, blockers, or before archive',
         autoOpen: 'Open documents awaiting review automatically',
+        autoOpenHint: 'Open newly detected review documents automatically',
         save: 'Save',
         saved: 'Saved',
         failed: 'Save failed',
@@ -184,6 +192,181 @@ window.__ModuleLoader__.load({
       ];
     }
 
+    const CONFIG_STYLE = `
+      .se-workflow-config {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        max-width: 720px;
+        color: var(--dsw-alias-label-primary);
+        font-size: var(--dsh-content-font-size-secondary, 13px);
+        line-height: 1.5;
+      }
+      .se-workflow-config-title {
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+      }
+      .se-workflow-config-hint {
+        margin: 0;
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .se-workflow-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 8px;
+      }
+      @media (max-width: 560px) {
+        .se-workflow-options {
+          grid-template-columns: 1fr;
+        }
+      }
+      .se-workflow-option {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 0.5px solid var(--dsw-alias-border-l4);
+        border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-alias-bg-layer-1);
+        cursor: pointer;
+        transition: background-color 0.12s ease, border-color 0.12s ease;
+      }
+      @media (hover: hover) {
+        .se-workflow-option:hover {
+          background: var(--dsw-alias-interactive-bg-hover);
+        }
+      }
+      .se-workflow-option[data-selected='true'] {
+        border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
+      }
+      .se-workflow-option:focus-within {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: 1px;
+      }
+      .se-workflow-option input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+      }
+      .se-workflow-option-name {
+        color: var(--dsw-alias-label-primary);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+      }
+      .se-workflow-option-desc {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+      .se-workflow-config-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 0.5px solid var(--dsw-alias-border-l4);
+        border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-alias-bg-layer-1);
+        cursor: pointer;
+      }
+      .se-workflow-config-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .se-workflow-switch {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        width: 32px;
+        height: 18px;
+      }
+      .se-workflow-switch input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .se-workflow-switch-track {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: var(--dsw-alias-bg-layer-3);
+        pointer-events: none;
+        transition: background-color 0.12s ease;
+      }
+      .se-workflow-switch-track::after {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--dsw-alias-label-inverse, var(--dsw-alias-bg-layer-1));
+        transition: transform 0.12s ease;
+      }
+      .se-workflow-switch input:checked + .se-workflow-switch-track {
+        background: var(--dsw-alias-state-business-primary);
+      }
+      .se-workflow-switch input:checked + .se-workflow-switch-track::after {
+        transform: translateX(14px);
+      }
+      .se-workflow-switch input:focus-visible + .se-workflow-switch-track {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: 2px;
+      }
+      .se-workflow-config-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .se-workflow-save {
+        box-sizing: border-box;
+        height: 28px;
+        padding: 0 12px;
+        border: 0.5px solid transparent;
+        border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-state-business-primary);
+        color: var(--dsw-alias-label-inverse, white);
+        font: inherit;
+        font-size: 13px;
+        line-height: 20px;
+        cursor: pointer;
+      }
+      @media (hover: hover) {
+        .se-workflow-save:hover {
+          background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 88%, white);
+        }
+      }
+      .se-workflow-save:active {
+        background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 78%, black);
+      }
+      .se-workflow-save:focus-visible {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: 1px;
+      }
+      .se-workflow-form-status {
+        color: var(--dsw-alias-label-tertiary);
+        font-size: 12px;
+        line-height: 18px;
+      }
+    `;
+
     function ConfigPage({ t, view, form }) {
       const [draft, setDraft] = React.useState(() => readDraft(form));
       const [status, setStatus] = React.useState(null);
@@ -194,9 +377,10 @@ window.__ModuleLoader__.load({
       if (!form || form.state.status !== 'ready' || !form.state.writable) {
         return h(
           'div',
-          { style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
-          h('p', null, t('readonly')),
-          h('p', null, t('readonlyHint')),
+          { className: 'se-workflow-config' },
+          h('style', { dangerouslySetInnerHTML: { __html: CONFIG_STYLE } }),
+          h('p', { className: 'se-workflow-config-hint' }, t('readonly')),
+          h('p', { className: 'se-workflow-config-hint' }, t('readonlyHint')),
         );
       }
 
@@ -212,18 +396,24 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
+        { className: 'se-workflow-config' },
+        h('style', { dangerouslySetInnerHTML: { __html: CONFIG_STYLE } }),
         h(
           'div',
           null,
-          h('strong', null, t('confirmPace')),
+          h('div', { className: 'se-workflow-config-title' }, t('confirmPace')),
+          h('p', { className: 'se-workflow-config-hint' }, t('confirmPaceHint')),
           h(
             'div',
-            { style: { display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '6px' } },
+            { className: 'se-workflow-options', role: 'radiogroup', 'aria-label': t('confirmPace') },
             ...AUTONOMY.map((level) =>
               h(
                 'label',
-                { key: level, style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } },
+                {
+                  key: level,
+                  className: 'se-workflow-option',
+                  'data-selected': draft.autonomy === level,
+                },
                 h('input', {
                   type: 'radio',
                   name: 'se-workflow-autonomy',
@@ -232,32 +422,40 @@ window.__ModuleLoader__.load({
                   'data-autonomy': level,
                   onChange: () => setDraft({ ...draft, autonomy: level }),
                 }),
-                h('span', null, t(level)),
+                h('span', { className: 'se-workflow-option-name' }, t(level)),
+                h('span', { className: 'se-workflow-option-desc' }, t(`${level}Hint`)),
               ),
             ),
-          ),
-          h(
-            'p',
-            { style: { margin: '4px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: '12px', lineHeight: '18px' } },
-            t('confirmPaceHint'),
           ),
         ),
         h(
           'label',
-          { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-          h('input', {
-            type: 'checkbox',
-            checked: draft.autoOpenReview,
-            'data-auto-open': true,
-            onChange: (event) => setDraft({ ...draft, autoOpenReview: event.target.checked }),
-          }),
-          h('span', null, t('autoOpen')),
+          { className: 'se-workflow-config-row' },
+          h(
+            'span',
+            { className: 'se-workflow-config-copy' },
+            h('span', { className: 'se-workflow-option-name' }, t('autoOpen')),
+            h('span', { className: 'se-workflow-option-desc' }, t('autoOpenHint')),
+          ),
+          h(
+            'span',
+            { className: 'se-workflow-switch' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.autoOpenReview,
+              'data-auto-open': true,
+              onChange: (event) => setDraft({ ...draft, autoOpenReview: event.target.checked }),
+            }),
+            h('span', { className: 'se-workflow-switch-track', 'aria-hidden': true }),
+          ),
         ),
         h(
           'div',
-          { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-          h('button', { type: 'button', onClick: save }, t('save')),
-          status ? h('span', { role: 'status' }, status) : null,
+          { className: 'se-workflow-config-actions' },
+          h('button', { type: 'button', className: 'se-workflow-save', onClick: save }, t('save')),
+          status
+            ? h('span', { className: 'se-workflow-form-status', role: 'status' }, status)
+            : null,
         ),
       );
     }
@@ -459,14 +657,20 @@ window.__ModuleLoader__.load({
       .se-workflow-footer {
         display: flex;
         flex: none;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+        flex-direction: column;
+        gap: 6px;
         padding: 8px 12px 10px;
         border-top: 0.5px solid var(--dsw-alias-border-l3);
         color: var(--dsw-alias-label-tertiary);
         font-size: 12px;
         line-height: 18px;
+      }
+      .se-workflow-footer-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
       }
       .se-workflow-steps {
         display: flex;
@@ -627,6 +831,20 @@ window.__ModuleLoader__.load({
      */
     function tierLabel(tier, t) {
       return t(TIER_LABELS[tier] ?? tier);
+    }
+
+    /**
+     * User-facing label for the confirmation pace.
+     * @param {object} state - workflow snapshot.
+     * @param {(key: string) => string} t - locale lookup.
+     * @returns {string} label
+     */
+    function paceLabel(state, t) {
+      const value = state.autonomy;
+      if (value === 'supervised' || value === 'standard' || value === 'delegated') {
+        return t(value);
+      }
+      return state.autonomyLabel ?? value ?? '-';
     }
 
     /**
@@ -839,10 +1057,20 @@ window.__ModuleLoader__.load({
       const footer = h(
         'div',
         { className: 'se-workflow-footer' },
-        h('span', null, t('autoOpen')),
-        panelBadge(
-          state.autoOpenReview === false ? t('off') : t('on'),
-          state.autoOpenReview === false ? 'neutral' : 'business',
+        h(
+          'div',
+          { className: 'se-workflow-footer-line' },
+          h('span', null, t('confirmPace')),
+          panelBadge(paceLabel(state, t), 'neutral'),
+        ),
+        h(
+          'div',
+          { className: 'se-workflow-footer-line' },
+          h('span', null, t('autoOpen')),
+          panelBadge(
+            state.autoOpenReview === false ? t('off') : t('on'),
+            state.autoOpenReview === false ? 'neutral' : 'business',
+          ),
         ),
       );
 
