@@ -33,10 +33,11 @@ window.__ModuleLoader__.load({
     const dictionaries = {
       zh: {
         label: '软件工程工作流',
-        autonomy: '自主挡位',
-        supervised: '盯紧',
-        standard: '标准',
-        delegated: '放权',
+        confirmPace: '确认节奏',
+        confirmPaceHint: '决定我在哪些节点停下来找你确认。',
+        supervised: '步步确认',
+        standard: '关键点确认',
+        delegated: '少打断',
         autoOpen: '自动打开待审文档',
         save: '保存',
         saved: '已保存',
@@ -95,10 +96,11 @@ window.__ModuleLoader__.load({
       },
       en: {
         label: 'Software engineering workflow',
-        autonomy: 'Autonomy',
-        supervised: 'Supervised',
-        standard: 'Standard',
-        delegated: 'Delegated',
+        confirmPace: 'Confirmation pace',
+        confirmPaceHint: 'Where I stop for your confirmation.',
+        supervised: 'Every step',
+        standard: 'Key points',
+        delegated: 'Minimal interruptions',
         autoOpen: 'Open documents awaiting review automatically',
         save: 'Save',
         saved: 'Saved',
@@ -214,7 +216,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           null,
-          h('strong', null, t('autonomy')),
+          h('strong', null, t('confirmPace')),
           h(
             'div',
             { style: { display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '6px' } },
@@ -233,6 +235,11 @@ window.__ModuleLoader__.load({
                 h('span', null, t(level)),
               ),
             ),
+          ),
+          h(
+            'p',
+            { style: { margin: '4px 0 0', color: 'var(--dsw-alias-label-tertiary)', fontSize: '12px', lineHeight: '18px' } },
+            t('confirmPaceHint'),
           ),
         ),
         h(
@@ -693,7 +700,7 @@ window.__ModuleLoader__.load({
       const missing = state.missing ?? [];
       switch (key) {
         case 'triage':
-          return `${t('tier')} ${state.tierName ?? state.tier ?? '-'}`;
+          return state.tier ? `${t('changeSize')} ${tierLabel(state.tier, t)}` : '—';
         case 'spec':
           return `${sections.confirmed?.length ?? 0} ${t('confirmed')} · ${sections.drafts?.length ?? 0} ${t('draft')}`;
         case 'tasks':
@@ -727,24 +734,6 @@ window.__ModuleLoader__.load({
 
       const stepModel = deriveSteps(state);
       const idle = stepModel.idle;
-      const badges = [];
-      if (state.tier) {
-        badges.push(panelBadge(`${t('changeSize')} ${tierLabel(state.tier, t)}`, 'neutral'));
-      }
-      if (state.stage && !idle) {
-        badges.push(panelBadge(`${t('currentStage')} ${stageLabel(state.stage, t)}`, 'business'));
-      }
-      if (idle) {
-        badges.push(panelBadge(`${t('currentStatus')} ${t('waitingTriage')}`, 'neutral'));
-      }
-      if (state.autonomyLabel ?? state.autonomy) {
-        badges.push(
-          panelBadge(
-            `${t('autonomyLevel')} ${state.autonomyLabel ?? t(state.autonomy)}`,
-            'neutral',
-          ),
-        );
-      }
 
       const stepList = h(
         'ol',
@@ -799,6 +788,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'se-workflow-step-head' },
             h('span', { className: 'se-workflow-step-title' }, t('triage')),
+            panelBadge(t('waitingTriage'), 'neutral'),
           ),
           h('div', { className: 'se-workflow-step-detail' }, t('idleHint')),
         ),
@@ -856,7 +846,7 @@ window.__ModuleLoader__.load({
         ),
       );
 
-      return panelShell(t, badges, idle ? [idleNode, reviewCard] : [stepList, nextLine, reviewCard], footer);
+      return panelShell(t, [], idle ? [idleNode, reviewCard] : [stepList, nextLine, reviewCard], footer);
     }
 
     /**
