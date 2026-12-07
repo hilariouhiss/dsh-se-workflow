@@ -1352,11 +1352,42 @@ window.__ModuleLoader__.load({
                           if (isNotFound(reason)) return idleSnapshot();
                           return { error: reason };
                         }
+                        let snapshot;
                         try {
-                          return JSON.parse(result.value.text);
+                          snapshot = JSON.parse(result.value.text);
                         } catch {
                           return { error: '状态文件不是合法 JSON' };
                         }
+                        const name =
+                          snapshot && snapshot.change && snapshot.change.name
+                            ? String(snapshot.change.name)
+                            : '';
+                        if (!name || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) return snapshot;
+                        const changePath = root
+                          ? `${String(root).replace(/\\/g, '/')}/openspec/changes/${name}/.openspec.yaml`
+                          : `openspec/changes/${name}/.openspec.yaml`;
+                        let present;
+                        try {
+                          present = await ctx.remote.workspaceFiles.read(
+                            sessionId,
+                            changePath,
+                            {},
+                            undefined,
+                          );
+                        } catch {
+                          return snapshot;
+                        }
+                        if (present && present.ok === true) return snapshot;
+                        if (!isNotFound(reasonOf(present))) return snapshot;
+                        return {
+                          ...snapshot,
+                          change: null,
+                          sections: { drafts: [], confirmed: [] },
+                          evidence: { red: 0, green: 0, manual: 0 },
+                          missing: [],
+                          next: null,
+                          review: null,
+                        };
                       },
                     };
                   },

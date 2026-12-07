@@ -283,7 +283,7 @@ assert.deepEqual(openedResources, [
 ]);
 const fallbackRead = await injected.readState();
 assert.equal(fallbackRead.change.name, 'change-x', '无 live root 时回退到相对快照');
-assert.equal(readPaths.at(-1), '.sdd/sessions/session-1.json', '回退读取相对路径');
+assert.equal(readPaths.at(-2), '.sdd/sessions/session-1.json', '回退读取相对路径');
 openedResources.length = 0;
 injected.openReview(undefined, 'openspec/changes/x/spec.md');
 assert.deepEqual(
@@ -303,6 +303,7 @@ assert.equal(legacy.change.name, 'change-x', '旧版项目快照作为会话快�
 assert.deepEqual(fallbackPaths, [
   'C:/work/.sdd/sessions/session-1.json',
   'C:/work/.sdd/state.json',
+  'C:/work/openspec/changes/change-x/.openspec.yaml',
 ]);
 ctx.remote.workspaceFiles.read = sessionRead;
 const originalWorkspaceRead = ctx.remote.workspaceFiles.read;
@@ -310,6 +311,34 @@ ctx.remote.workspaceFiles.read = async () => ({ ok: false, error: { code: 'NOT_F
 const idle = await injected.readState();
 assert.equal(idle.idle, true, 'missing state file renders idle');
 assert.equal(idle.change, null);
+
+// 快照指向的 change 已归档/被删：面板必须回到空闲态。
+ctx.remote.workspaceFiles.read = async (session, path) => {
+  if (path.includes('/.sdd/sessions/')) return { ok: true, value: { text: JSON.stringify(snapshot) } };
+  return { ok: false, error: { code: 'NOT_FOUND' } };
+};
+const archived = await injected.readState('C:/work');
+assert.equal(archived.change, null, '已归档的 change 被清空');
+assert.equal(module.__test.deriveSteps(archived).idle, true, '面板回到空闲态');
+
+// change 还在：保留快照。
+ctx.remote.workspaceFiles.read = async (session, path) => {
+  if (path.includes('/.sdd/sessions/')) return { ok: true, value: { text: JSON.stringify(snapshot) } };
+  if (path.endsWith('/openspec/changes/change-x/.openspec.yaml')) {
+    return { ok: true, value: { text: 'schema: spec-driven' } };
+  }
+  return { ok: false, error: { code: 'NOT_FOUND' } };
+};
+const kept = await injected.readState('C:/work');
+assert.equal(kept.change.name, 'change-x', 'change 还在时保留快照');
+
+// 读取失败但不是 NOT_FOUND：不误判为空闲。
+ctx.remote.workspaceFiles.read = async (session, path) => {
+  if (path.includes('/.sdd/sessions/')) return { ok: true, value: { text: JSON.stringify(snapshot) } };
+  return { ok: false, error: { code: 'EACCES' } };
+};
+const keptOnError = await injected.readState('C:/work');
+assert.equal(keptOnError.change.name, 'change-x', '读取失败不误判为空闲');
 ctx.remote.workspaceFiles.read = originalWorkspaceRead;
 
 assert.equal(module.__test.reviewKey(snapshot), 'openspec/changes/x/spec.md@段 1 待确认');
