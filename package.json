@@ -33,7 +33,7 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "^3.19.0",
+    "@deepseek-ai/schemastery": "~3.20.0-alpha.3",
     "@fission-ai/openspec": "^2.0.0",
     "@colbymchenry/codegraph": "^1.6.0",
     "@dietrichgebert/ponytail": "^5.3.3"

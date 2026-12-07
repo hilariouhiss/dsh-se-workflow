@@ -117,6 +117,13 @@ await test('package.json declares the supported DSH versions', () => {
   assert.match(pkg.engines.dsh, /0\.2\.2-rc\.5/, 'the previous 0.2.2-rc.5 target is not dropped');
 });
 
+await test('plugin schemastery follows the DSH 0.2.3 line', () => {
+  const installed = JSON.parse(
+    readFileSync(new URL('../node_modules/@deepseek-ai/schemastery/package.json', import.meta.url), 'utf8'),
+  );
+  assert.match(installed.version, /^3\.20\.0-alpha\./, `installed ${installed.version}`);
+});
+
 if (failures.length > 0) {
   console.error(`compat: ${failures.length} failing`);
   process.exitCode = 1;
