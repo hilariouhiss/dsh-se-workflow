@@ -1,6 +1,6 @@
 /** 状态快照：组装、review 判定、原子写入与 revision 稳定性。 */
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -127,6 +127,37 @@ const now = new Date('2026-12-07T10:00:00.000Z');
     previous: readSnapshot(root),
   });
   assert.equal(done.review, null, 'done > 0 不再提醒 tasks');
+  rmSync(root, { recursive: true, force: true });
+}
+
+// 4d) updatedAt 早于 tasks mtime 时，同一份 tasks 不重复提醒（Windows 时间戳抖动）。
+{
+  const root = project();
+  const spec = join(root, 'openspec', 'changes', 'x', 'specs', 'cap', 'spec.md');
+  writeFileSync(spec, '<!-- sdd:section id=1 status=confirmed -->\n## ADDED Requirements\n', 'utf8');
+  const tasks = join(root, 'openspec', 'changes', 'x', 'tasks.md');
+  writeFileSync(tasks, '### T1 · 任务\n\n- [ ] T1 任务\n- 文件: a.js\n', 'utf8');
+  const mtime = statSync(tasks).mtimeMs;
+  const first = buildSnapshot({
+    root,
+    status,
+    autonomy: 'standard',
+    now: new Date(mtime - 1000),
+  });
+  assert.equal(first.review.kind, 'tasks', '首次快照提醒 tasks');
+  assert.equal(writeSnapshot(root, first).ok, true);
+  const second = buildSnapshot({
+    root,
+    status,
+    autonomy: 'standard',
+    now: new Date(),
+    previous: readSnapshot(root),
+  });
+  assert.equal(
+    second.review,
+    null,
+    'updatedAt 早于 tasks mtime 时，同一份 tasks 不重复提醒',
+  );
   rmSync(root, { recursive: true, force: true });
 }
 

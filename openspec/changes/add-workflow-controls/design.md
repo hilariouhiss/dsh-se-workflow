@@ -59,7 +59,7 @@ Host 每次 `sdd` 动作后组装 `{ version, revision, updatedAt, root, session
 
 - `plugins.row.config`，key 为 `@local/dsh-se-workflow#se-workflow`：挡位单选、自动打开开关，保存用 `form.mutate`；`enforce` / `tiers` 仍走 YAML（不在配置页暴露）。
 - 右侧栏页签类型 `se-workflow` + `sidebar.right.pane.tab` 主体：卡片（挡位/阶段/证据/缺口/下一步）、change/段/任务、偏差、待审列表；面板挂载时每 1 秒读一次 .sdd/state.json，卸载即停。
-- 右侧栏“+”的 guide 入口打开面板；配置页也放一个“打开工作流面板”按钮。
+- 右侧栏“+”的 guide 入口打开面板；配置页不再放“打开工作流面板”按钮（全局 Plugins 页面没有 on-screen session，`openTab` 会抛错）。
 
 探针结论（T5 开始前，读安装源码）：client 插件可注入 `remote` / `remote.workspaceFiles`，用 `ctx.remote.workspaceFiles.read(sessionId, path, { offset }, signal)` 读取；页签 body 的 `ctx.slots.register(..., inject: (sessionId, actions) => ...)` 直接拿到 sessionId。`fileAddressFor` 来自 @deepseek-ai/dsh-util-workspace-path；第三方 client 能否导入尚未验证，T7 若不可导入就按 dsh-resource://file/session/<sessionId>/<absolute path> 构造并手验。
 

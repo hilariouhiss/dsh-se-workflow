@@ -233,6 +233,19 @@ injected.openReview('openspec/changes/x/spec.md');
 assert.deepEqual(openedResources, [
   'dsh-resource://file/session/session-1/C:/work/openspec/changes/x/spec.md',
 ]);
+const originalBinding = ctx.sessions.binding;
+ctx.sessions.binding = () => undefined;
+const fallbackRead = await injected.readState();
+assert.equal(fallbackRead.change.name, 'change-x', '无 binding 时回退到相对快照');
+assert.equal(readPaths.at(-1), '.sdd/state.json', '回退读取相对路径');
+openedResources.length = 0;
+injected.openReview('openspec/changes/x/spec.md');
+assert.deepEqual(
+  openedResources,
+  ['dsh-resource://file/session/session-1/openspec/changes/x/spec.md'],
+  '无 live root 时回退相对地址',
+);
+ctx.sessions.binding = originalBinding;
 assert.equal(module.__test.reviewKey(snapshot), 'openspec/changes/x/spec.md@7');
 assert.notEqual(
   module.__test.reviewKey({ ...snapshot, revision: 8 }),
@@ -248,6 +261,11 @@ assert.match(
   /panelLoading/,
   '无快照时显示加载提示',
 );
+const styledPanel = JSON.stringify(module.__test.renderPanel(snapshot, null, t, () => {}));
+assert.match(styledPanel, /--dsw-alias-label-primary/, '面板使用 DSH 主题色 token');
+assert.match(styledPanel, /--dsw-radius-lg/, '面板使用 DSH 圆角 token');
+assert.match(styledPanel, /se-workflow-card/, '面板用卡片组织信息');
+assert.doesNotMatch(styledPanel, /#[0-9a-f]{3,8}\b/i, '面板不写死十六进制颜色');
 const manualOpened = [];
 const reviewTree = module.__test.renderPanel(snapshot, null, t, (path) => manualOpened.push(path));
 const reviewButton = findAll(reviewTree, (node) => node.props?.['data-open-review'])[0];
@@ -295,7 +313,42 @@ panel.component({
 });
 await new Promise((resolve) => setTimeout(resolve, 10));
 assert.deepEqual(noOpen, [], '关闭自动打开时不打开');
-globalThis.setInterval = originalSetInterval;
+
+const warnings = [];
+const originalWarn = console.warn;
+console.warn = (...args) => warnings.push(args);
+setterCalls.length = 0;
+panel.component({
+  ...autoProps,
+  readState: async () => ({
+    ...snapshot,
+    revision: 103,
+    review: { reason: '失败', path: 'fail.md' },
+    autoOpenReview: true,
+  }),
+  openReview: () => {
+    throw new Error('preview missing');
+  },
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.ok(
+  warnings.some((args) => String(args[0]).includes('auto-open')),
+  '自动打开失败时记录警告',
+);
+assert.ok(
+  !setterCalls.includes('autoOpenFailed'),
+  '自动打开失败不把整个面板换成错误页',
+);
+console.warn = originalWarn;
+
+const originalClearInterval = globalThis.clearInterval;
+let cleared = 0;
+globalThis.clearInterval = () => {
+  cleared += 1;
+};
 for (const cleanup of effectCleanups) cleanup();
+assert.ok(cleared >= 1, '卸载时清理轮询');
+globalThis.clearInterval = originalClearInterval;
+globalThis.setInterval = originalSetInterval;
 
 console.log('client tests passed');

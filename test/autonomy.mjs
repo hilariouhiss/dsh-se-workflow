@@ -1,6 +1,7 @@
 /** 自主挡位：标签、停点文本、prompt 与技能引用。 */
 import assert from 'node:assert/strict';
 
+import { readFileSync } from 'node:fs';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +36,8 @@ for (const name of ['se-rules', 'se-spec', 'se-tdd']) {
 for (const name of ['se-rules', 'se-spec', 'se-verify']) {
   assert.match(skills.get(name) ?? '', /弹窗/, `${name} 应要求用提问弹窗确认`);
 }
+const indexSource = readFileSync(new URL('../index.js', import.meta.url), 'utf8');
+assert.match(indexSource, /结构化提问弹窗/, '系统 prompt 应要求结构化提问弹窗');
 
 // 工具返回值与文本都带挡位/停点；换挡位后文本随之变化。
 {
