@@ -14,7 +14,7 @@
 
 ### T2 · 挡位状态、status 文本与技能
 
-- [ ] T2 挡位状态、status 文本与技能
+- [x] T2 挡位状态、status 文本与技能
 - 文件: lib/state.js, lib/tool.js, index.js, skills/se-rules/SKILL.md, skills/se-spec/SKILL.md, skills/se-tdd/SKILL.md, test/autonomy.mjs
 - 动作: 在 agent 状态中记录挡位与停点；`sdd status` 返回并渲染 `autonomy`、`stops`；prompt 段落注入当前挡位；三个技能把固定停点改为按挡位执行；新增测试覆盖三档停点矩阵与技能文本
 - 完成标准: `node test/autonomy.mjs` 且 `node test/smoke.mjs`

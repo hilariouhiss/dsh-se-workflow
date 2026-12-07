@@ -33,11 +33,11 @@
 
 替代方案：引入 `@deepseek-ai/schemastery` 并 `export const Config`。被否：本机 registry 不可达，安装会失败；手写校验足够覆盖两个字段，且与现有 `resolveConfig` 的合并逻辑同址。
 
-### D2. 挡位作为一等状态，停点由它派生
+### D2. 挡位由配置派生，停点集中在一处
 
-在 `lib/state.js` 增加挡位字段与 `stopPoints()`；`lib/tool.js#summary` 输出 `autonomy`、`stops`、`next`；`index.js#PROMPT` 改为动态文本（读当前配置与挡位）。技能里把“固定每段停”改为“按 `sdd status` 的挡位停”，并给出三档矩阵。
+新增 `lib/autonomy.js` 提供挡位枚举、中文标签、停点摘要与 prompt 文本；`lib/tool.js` 的 `report` 输出 `autonomy`、`autonomyLabel`、`stops`，`renderReport` 渲染挡位与停点；`index.js#apply` 在 prompt 段落追加挡位文本（配置在激活时固定）。技能里把“固定每段停”改为“按 `sdd status` 的挡位停”，并给出三档矩阵。
 
-替代方案：只在 prompt 里描述三档、技能不动。被否：技能会被单独加载，硬编码停点会与配置冲突。
+替代方案：把挡位存进 agent 状态、每个动作各自计算。被否：挡位来自行配置、在激活时固定，重复存一份只会制造两处真源。
 
 ### D3. 状态快照写 .sdd/state.json
 

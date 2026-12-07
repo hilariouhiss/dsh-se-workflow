@@ -27,6 +27,10 @@ whenToUse: 挡位为 M 或 L，且还没有对应的 openspec change 时。
 - `specs/` 写清 requirement 与 scenario
 - 先跑过 `se-impact`，把影响面写进 proposal
 
+## 停点
+
+分段确认与实施停点按 `sdd status` 的自主挡位：盯紧（supervised）每段停；标准（standard）全部段写完停；放权（delegated）需求与计划确认后连续做完。不要自行加停点。
+
 ## 完成判定
 
 1. `sdd action=validate` 通过

@@ -15,6 +15,7 @@ import { attachGate } from './lib/gate.js';
 import { loadSkillPack } from './lib/skills.js';
 import { loadPonytailSkill } from './lib/ponytail.js';
 import { createRootOf } from './lib/root.js';
+import { autonomyPrompt } from './lib/autonomy.js';
 
 export const name = 'se-workflow';
 export const inject = ['tools'];
@@ -137,7 +138,11 @@ export function apply(ctx, rawConfig) {
 
   if (config.promptSection) {
     ctx.inject(['systemPrompt'], (scoped) => {
-      scoped.systemPrompt.section({ name: 'se-workflow', order: 260, text: PROMPT });
+      scoped.systemPrompt.section({
+        name: 'se-workflow',
+        order: 260,
+        text: `${PROMPT}\n\n${autonomyPrompt(config.autonomy)}`,
+      });
     });
   }
 

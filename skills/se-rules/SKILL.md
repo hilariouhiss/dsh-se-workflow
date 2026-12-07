@@ -26,7 +26,7 @@ L0 只有四条底线，这里是它们的分挡位展开。
 ### M 中等
 
 - 先有 change（`openspec-propose`），再写 spec
-- spec 分段：每段 ≤5 条断言，写完停下等确认（`sdd section`）
+- spec 分段：每段 ≤5 条断言；写完后是否停下按 `sdd status` 的自主挡位（见「二·五」），不自行加停点
 - 全部段 confirmed 后才有 tasks（`sdd tasks`）
 - 红 → 绿 → 提交，一个 task 一个 diff
 
@@ -36,6 +36,18 @@ L0 只有四条底线，这里是它们的分挡位展开。
 - 写 spec 前先用 codegraph 查影响面，`sdd assess` 回报
 - 每批（3–5 个 task）末做两阶段 review（`sdd review prepare`）
 - review blocker 未清零不归档
+
+## 二·五、自主挡位（放权程度）
+
+`S/M/L` 是复杂度挡位；`autonomy` 是用户选择的放权程度，决定**什么时候停**。以 `sdd status` 输出的挡位与停点为准：
+
+| 挡位 | 停点 |
+|---|---|
+| 盯紧 supervised | 需求分诊后、每个 spec 段后、tasks 前、每个任务后、归档前 |
+| 标准 standard（默认） | 需求分诊后、spec 全部写完、tasks 确认、每批 3–5 个任务后、归档前 |
+| 放权 delegated | 需求与计划确认后连续做；只在 material 偏差、阻塞或归档前停 |
+
+不要按旧习惯自行加停点；用户改挡位后，下一次 `sdd status` 会显示新停点。
 
 ## 三、spec 写法
 
@@ -74,7 +86,7 @@ L0 只有四条底线，这里是它们的分挡位展开。
 ## 五、实施中
 
 - 一次只做一个 task，做完立刻跑它的完成标准
-- 默认连续做 3–5 个停一次，但不确定时必须马上停
+- 默认连续做 3–5 个停一次（盯紧挡每个任务停、放权挡可连续做完一批），但不确定时必须马上停
 - 偏差：trivial 记账，material 停
 - commit message 带 task id
 

@@ -24,7 +24,7 @@
 
 ## Impact
 
-- Host：`index.js`（Config、prompt、状态写入）、`lib/tool.js`（status 字段）、`lib/state.js`、`lib/gate.js`、新增 lib/state-file.js。
+- Host：`index.js`（配置默认值与校验、prompt、状态写入）、`lib/tool.js`（status 字段）、新增 lib/autonomy.js、新增 lib/state-file.js。
 - Client：新增 client.js，`package.json` 增加 dsh.client 与 client 导出。
 - 技能：`skills/se-rules/SKILL.md`、`skills/se-spec/SKILL.md`、`skills/se-tdd/SKILL.md` 的停点措辞改为挡位驱动。
 - 桌面/配置：locale 目录 的插件标题描述、`docs/DETAIL.md` 补充新设置与 UI。
