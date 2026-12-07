@@ -24,7 +24,7 @@
 
 ### T3 · 状态快照与 review 判定
 
-- [ ] T3 状态快照与 review 判定
+- [x] T3 状态快照与 review 判定
 - 文件: lib/state-file.js, lib/sections.js, lib/deviations.js, test/state-file.mjs
 - 动作: 新增快照组装与原子写（版本、递增 revision、挡位/阶段/证据/缺口/change/偏差）；从 draft 段、tasks 文件、material 偏差派生 `review` 请求；路径限制在项目根内；写失败返回可读错误
 - 完成标准: `node test/state-file.mjs`
