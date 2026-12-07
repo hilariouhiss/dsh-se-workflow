@@ -288,6 +288,20 @@ assert.deepEqual(
   ['dsh-resource://file/session/session-1/openspec/changes/x/spec.md'],
   '无 live root 时回退相对地址',
 );
+const sessionRead = ctx.remote.workspaceFiles.read;
+const fallbackPaths = [];
+ctx.remote.workspaceFiles.read = async (session, path) => {
+  fallbackPaths.push(path);
+  if (path.includes('/.sdd/sessions/')) return { ok: false, error: { code: 'NOT_FOUND' } };
+  return sessionRead(session, path);
+};
+const legacy = await injected.readState('C:/work');
+assert.equal(legacy.change.name, 'change-x', '旧版项目快照作为会话快照缺失时的回退');
+assert.deepEqual(fallbackPaths, [
+  'C:/work/.sdd/sessions/session-1.json',
+  'C:/work/.sdd/state.json',
+]);
+ctx.remote.workspaceFiles.read = sessionRead;
 const originalWorkspaceRead = ctx.remote.workspaceFiles.read;
 ctx.remote.workspaceFiles.read = async () => ({ ok: false, error: { code: 'NOT_FOUND' } });
 const idle = await injected.readState();

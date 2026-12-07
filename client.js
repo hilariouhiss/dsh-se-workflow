@@ -1363,24 +1363,39 @@ window.__ModuleLoader__.load({
                       readState: async (root) => {
                         const safeSession =
                           String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
-                        const path = root
+                        const sessionPath = root
                           ? `${String(root).replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
                           : `.sdd/sessions/${safeSession}.json`;
-                        const result = await ctx.remote.workspaceFiles.read(
-                          sessionId,
-                          path,
-                          {},
-                          undefined,
-                        );
-                        if (!result || result.ok !== true) {
-                          const reason = String(
+                        const legacyPath = root
+                          ? `${String(root).replace(/\\/g, '/')}/.sdd/state.json`
+                          : '.sdd/state.json';
+                        const reasonOf = (result) =>
+                          String(
                             result && result.error
                               ? result.error.code || result.error.message || result.error
                               : '读取失败',
                           );
-                          if (/not.?found|enoent|no such file|不存在/i.test(reason)) {
-                            return idleSnapshot();
-                          }
+                        const isNotFound = (reason) =>
+                          /not.?found|enoent|no such file|不存在/i.test(reason);
+                        let result = await ctx.remote.workspaceFiles.read(
+                          sessionId,
+                          sessionPath,
+                          {},
+                          undefined,
+                        );
+                        if (!result || result.ok !== true) {
+                          const reason = reasonOf(result);
+                          if (!isNotFound(reason)) return { error: reason };
+                          result = await ctx.remote.workspaceFiles.read(
+                            sessionId,
+                            legacyPath,
+                            {},
+                            undefined,
+                          );
+                        }
+                        if (!result || result.ok !== true) {
+                          const reason = reasonOf(result);
+                          if (isNotFound(reason)) return idleSnapshot();
                           return { error: reason };
                         }
                         try {
