@@ -49,14 +49,14 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   assert.equal(snapshot.review.kind, 'spec-section');
   assert.ok(snapshot.review.path.startsWith('openspec/'));
 
-  const written = writeSnapshot(root, snapshot);
+  const written = await writeSnapshot(root, snapshot);
   assert.equal(written.ok, true);
   assert.ok(existsSync(join(root, '.sdd', 'state.json')));
   const read = readSnapshot(root);
   assert.equal(read.revision, 1);
   assert.equal(read.review.section, '1');
 
-  const secondWrite = writeSnapshot(root, read);
+  const secondWrite = await writeSnapshot(root, read);
   assert.equal(secondWrite.ok, true, '重复写入可覆盖');
   assert.deepEqual(
     readdirSync(join(root, '.sdd')).filter((name) => name.endsWith('.tmp')),
@@ -95,7 +95,7 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   writeFileSync(tasks, '### T1 · 任务\n\n- [ ] T1 任务\n- 文件: a.js\n', 'utf8');
   const first = buildSnapshot({ root, status, autonomy: 'standard', now: new Date() });
   assert.equal(first.review.kind, 'tasks', '首次快照提醒 tasks');
-  assert.equal(writeSnapshot(root, first).ok, true);
+  assert.equal((await writeSnapshot(root, first)).ok, true);
 
   await new Promise((resolve) => setTimeout(resolve, 25));
   const second = buildSnapshot({
@@ -145,7 +145,7 @@ const now = new Date('2026-12-07T10:00:00.000Z');
     now: new Date(mtime - 1000),
   });
   assert.equal(first.review.kind, 'tasks', '首次快照提醒 tasks');
-  assert.equal(writeSnapshot(root, first).ok, true);
+  assert.equal((await writeSnapshot(root, first)).ok, true);
   const second = buildSnapshot({
     root,
     status,
