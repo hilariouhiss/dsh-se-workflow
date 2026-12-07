@@ -1,7 +1,16 @@
 /** Config defaults and validation for the plugin row. */
 import assert from 'node:assert/strict';
 
-import { resolveConfig } from '../index.js';
+import { Config, resolveConfig } from '../index.js';
+
+// 插件管理器只有在导出 Config schema 时才提供可写配置表单。
+assert.ok(Config, '导出 Config schema');
+const schemaDefaults = Config({});
+assert.equal(schemaDefaults.autonomy, 'standard', 'schema 默认挡位');
+assert.equal(schemaDefaults.autoOpenReview, true, 'schema 默认自动打开');
+assert.equal(schemaDefaults.enforce, 'warn', 'schema 默认 enforce');
+assert.equal(Config({ autonomy: 'delegated' }).autonomy, 'delegated');
+assert.throws(() => Config({ autonomy: 'yolo' }), /autonomy/, 'schema 拒绝非法挡位');
 
 // 缺省配置：新增字段有默认值，既有默认值不变。
 const defaults = resolveConfig(undefined);

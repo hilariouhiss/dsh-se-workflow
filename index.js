@@ -16,9 +16,53 @@ import { loadSkillPack } from './lib/skills.js';
 import { loadPonytailSkill } from './lib/ponytail.js';
 import { createRootOf } from './lib/root.js';
 import { AUTONOMY_LEVELS, autonomyPrompt } from './lib/autonomy.js';
+import z from '@deepseek-ai/schemastery';
 
 export const name = 'se-workflow';
 export const inject = ['tools'];
+
+/**
+ * Config schema for the plugin row.
+ *
+ * Besides validating activation, exporting this schema is what gives Plugin
+ * Manager a writable configuration form (`configForms` keys on the row id).
+ * The custom client page still renders only the two user-facing settings.
+ */
+export const Config = z.object({
+  enforce: z.union([z.const('off'), z.const('warn'), z.const('strict')]).default('warn'),
+  promptSection: z.boolean().default(true),
+  skillPack: z.boolean().default(true),
+  autonomy: z
+    .union([z.const('supervised'), z.const('standard'), z.const('delegated')])
+    .default('standard'),
+  autoOpenReview: z.boolean().default(true),
+  projectRoot: z.string(),
+  tiers: z
+    .object({
+      mediumFiles: z.number().default(2),
+      mediumLines: z.number().default(30),
+      largeFiles: z.number().default(6),
+      largeLines: z.number().default(300),
+    })
+    .default({ mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 }),
+  escalators: z
+    .object({
+      publicApi: z.boolean().default(true),
+      schemaChange: z.boolean().default(true),
+      newDependency: z.boolean().default(true),
+      crossModule: z.boolean().default(true),
+    })
+    .default({ publicApi: true, schemaChange: true, newDependency: true, crossModule: true }),
+  gate: z
+    .object({
+      testCommands: z
+        .array(z.string())
+        .default(['vitest', 'jest', 'pytest', 'go test', 'cargo test', 'dotnet test', 'npm test', 'pnpm test', 'node --test']),
+    })
+    .default({
+      testCommands: ['vitest', 'jest', 'pytest', 'go test', 'cargo test', 'dotnet test', 'npm test', 'pnpm test', 'node --test'],
+    }),
+});
 
 const DEFAULTS = {
   enforce: 'warn',
