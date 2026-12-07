@@ -1,0 +1,83 @@
+# Tasks · add-workflow-controls
+
+> 两批：Host 行为（T1–T4）→ Client UI 与自动打开（T5–T8）。每批结束跑该批完成标准并停下验收；依赖关系见各任务。
+
+### T1 · 配置字段与校验
+
+- [ ] T1 配置字段与校验
+- 文件: index.js, test/config.mjs
+- 动作: 在 `resolveConfig` 中加 `autonomy`（默认 `standard`）与 `autoOpenReview`（默认 `true`）；`autonomy` 仅接受三个枚举值，非法值在激活时抛错并列出合法值；`autoOpenReview` 统一为布尔；旧配置与既有字段保持不变
+- 完成标准: `node test/config.mjs`
+- 依赖: 无
+- 预期挡位: M
+- 回滚: 删除新增字段与校验，恢复原 `resolveConfig`
+
+### T2 · 挡位状态、status 文本与技能
+
+- [ ] T2 挡位状态、status 文本与技能
+- 文件: lib/state.js, lib/tool.js, index.js, skills/se-rules/SKILL.md, skills/se-spec/SKILL.md, skills/se-tdd/SKILL.md, test/autonomy.mjs
+- 动作: 在 agent 状态中记录挡位与停点；`sdd status` 返回并渲染 `autonomy`、`stops`；prompt 段落注入当前挡位；三个技能把固定停点改为按挡位执行；新增测试覆盖三档停点矩阵与技能文本
+- 完成标准: `node test/autonomy.mjs` 且 `node test/smoke.mjs`
+- 依赖: T1
+- 预期挡位: M
+- 回滚: 恢复 state/tool/prompt 与三个技能文件
+
+### T3 · 状态快照与 review 判定
+
+- [ ] T3 状态快照与 review 判定
+- 文件: lib/state-file.js, lib/sections.js, lib/deviations.js, test/state-file.mjs
+- 动作: 新增快照组装与原子写（版本、递增 revision、挡位/阶段/证据/缺口/change/偏差）；从 draft 段、tasks 文件、material 偏差派生 `review` 请求；路径限制在项目根内；写失败返回可读错误
+- 完成标准: `node test/state-file.mjs`
+- 依赖: T2
+- 预期挡位: M
+- 回滚: 删除 `lib/state-file.js` 与新增测试，恢复 sections/deviations 的导出
+
+### T4 · 接入 sdd 工具
+
+- [ ] T4 接入 sdd 工具
+- 文件: lib/tool.js, test/state-file.mjs, test/integration.mjs
+- 动作: 每个 `sdd` 动作成功后写快照，失败把 `snapshotError` 附在结果上；`status` 文本包含挡位与停点；列表/详情的正常返回不受写盘失败影响；集成测试用临时项目根验证
+- 完成标准: `node test/state-file.mjs` 且 `node test/integration.mjs`
+- 依赖: T1, T2, T3
+- 预期挡位: M
+- 回滚: 移除工具内的快照调用，保留 `lib/state-file.js`
+
+### T5 · Client 骨架与加载
+
+- [ ] T5 Client 骨架与加载
+- 文件: package.json, client.js, test/client.mjs
+- 动作: `package.json` 增加 `dsh.client`（web、immediately）与 client 导出；新增 `client.js` 用模块加载器注册；测试用假 `window.__ModuleLoader__` 加载并断言 id、inject、注册槽位
+- 完成标准: `node test/client.mjs` 且 `node --check client.js`
+- 依赖: T1
+- 预期挡位: M
+- 回滚: 删除 client.js 与 package.json 的 client 字段
+
+### T6 · 配置页
+
+- [ ] T6 配置页
+- 文件: client.js, locale/zh.json, locale/en.json, test/client.mjs
+- 动作: 注册 `plugins.row.config`，key 为 `@local/dsh-se-workflow#se-workflow`；渲染挡位单选与自动打开开关；保存调用 owner `form.mutate`；拿不到 `form` 时显示只读与 YAML 提示；补中英文案与测试
+- 完成标准: `node test/client.mjs`
+- 依赖: T5
+- 预期挡位: M
+- 回滚: 删除配置页注册与文案，保留 client 骨架
+
+### T7 · 工作流面板
+
+- [ ] T7 工作流面板
+- 文件: client.js, test/client.mjs
+- 动作: 注册 `se-workflow` 页签类型与 `sidebar.right.pane.tab` 主体；读 `.sdd/state.json`（1s，仅挂载时）；渲染挡位/阶段/证据/缺口/下一步/change/段/任务/偏差/待审列表；补纯函数测试
+- 完成标准: `node test/client.mjs`
+- 依赖: T3, T4, T5
+- 预期挡位: M
+- 回滚: 删除页签注册与面板组件
+
+### T8 · 自动打开与收尾
+
+- [ ] T8 自动打开与收尾
+- 文件: client.js, docs/DETAIL.md, locale/zh.json, locale/en.json, package.json, test/client.mjs
+- 动作: 对新的 `(path, revision)` review 用文档预览打开并去重；`autoOpenReview` 关闭时只显示列表；更新 DETAIL 与插件描述；升版本（0.5.0）；打包并安装后手验新会话
+- 完成标准: `node test/client.mjs` 且安装后新会话能看到配置页与“SDD 工作流”页签
+- 依赖: T6, T7
+- 预期挡位: M
+- 回滚: 删除自动打开逻辑与文档/版本改动
