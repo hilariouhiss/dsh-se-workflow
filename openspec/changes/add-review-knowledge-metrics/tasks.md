@@ -24,7 +24,7 @@
 
 ### T10 · 知识库与检索
 
-- [ ] T10 知识库与检索
+- [x] T10 知识库与检索
 - 文件: lib/knowledge.js, lib/tool.js, skills/se-knowledge/SKILL.md, skills/se-rules/SKILL.md, test/knowledge.mjs, test/docs.mjs
 - 动作: knowledge search/add/list 读写 .sdd/knowledge/*.md，frontmatter triggers，search 只回摘要；新增 se-knowledge 技能；删除 se-rules 里“sdd 暂无 review/knowledge”的措辞并同步 docs 测试
 - 完成标准: `node test/knowledge.mjs` 通过且 `node test/docs.mjs` 通过

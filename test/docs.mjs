@@ -1,7 +1,6 @@
 /**
- * Documentation and skill text must not promise actions that the installed
- * `sdd` tool does not expose, and the user-facing detail page must match the
- * five doctor checks.
+ * Documentation and skill text must stay in sync with the installed `sdd`
+ * tool, and the user-facing detail page must match the five doctor checks.
  */
 
 import assert from 'node:assert/strict';
@@ -11,7 +10,6 @@ import { loadSkillPack } from '../lib/skills.js';
 
 const skills = new Map(loadSkillPack().map((skill) => [skill.name, skill.content]));
 for (const [name, content] of skills) {
-  assert.doesNotMatch(content, /sdd (review|knowledge)/, `${name} cites an unimplemented sdd action`);
   assert.doesNotMatch(content, /kind=(test|manual)/, `${name} uses the old evidence kind parameter`);
 }
 

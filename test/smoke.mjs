@@ -55,7 +55,8 @@ assert.ok(state.reasons.some((reason) => reason.includes('人工设定挡位')))
 assert.ok(stateOf({ id: 'other' }).tier === 'm', 'a fresh agent starts at M');
 
 const skills = loadSkillPack();
-assert.equal(skills.length, 7, 'seven bundled skills');
+assert.equal(skills.length, 8, 'eight bundled skills');
+assert.ok(skills.some((skill) => skill.name === 'se-knowledge'), 'knowledge skill is bundled');
 assert.ok(skills.every((skill) => skill.content && skill.description), 'skills carry body and description');
 
 console.log('smoke: 26 assertions passed');
