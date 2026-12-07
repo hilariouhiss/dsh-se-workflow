@@ -91,3 +91,13 @@
 - 依赖: T2
 - 预期挡位: S
 - 回滚: 删除新增句子与测试断言
+
+### T10 · 本地 link 安装的 CLI 解析
+
+- [x] T10 本地 link 安装的 CLI 解析
+- 文件: lib/doctor.js
+- 动作: `resolveCli` 先查插件包内 node_modules/.bin（本地目录安装时 openspec/codegraph 依赖在这里），再查 profile 的 .bin；tarball 安装仍走 profile 回退
+- 完成标准: `node test/actions.mjs`
+- 依赖: 无
+- 预期挡位: S
+- 回滚: 恢复 `roots = [OWN_BIN]`
