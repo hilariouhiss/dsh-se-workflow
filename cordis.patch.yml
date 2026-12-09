@@ -9,7 +9,7 @@
 # `disabled: true` and let the other entry own the connection.
 - insert:
     - id: se-workflow
-      name: '@local/dsh-se-workflow'
+      name: 'dsh-se-workflow'
       config:
         enforce: warn
     - id: se-workflow-codegraph
@@ -19,7 +19,7 @@
         transport: stdio
         command: node
         args:
-          - !!js "ctx.get('profileContext') ? ctx.get('profileContext').dir + '/node_modules/@local/dsh-se-workflow/bin/codegraph-mcp.js' : 'bin/codegraph-mcp.js'"
+          - !!js "ctx.get('profileContext') ? ctx.get('profileContext').dir + '/node_modules/dsh-se-workflow/bin/codegraph-mcp.js' : 'bin/codegraph-mcp.js'"
           - serve
           - --mcp
           - --no-telemetry

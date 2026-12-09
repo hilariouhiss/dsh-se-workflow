@@ -10,13 +10,13 @@
  * imported as a module.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-se-workflow',
+  id: 'dsh-se-workflow',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
 
     const AUTONOMY = ['supervised', 'standard', 'delegated'];
-    const PANEL_ID = '@local/dsh-se-workflow/workflow-panel';
+    const PANEL_ID = 'dsh-se-workflow/workflow-panel';
     const PANEL_KIND = 'se-workflow';
     const openedReviews = new Set();
     const warnedReviews = new Set();
@@ -1388,7 +1388,7 @@ window.__ModuleLoader__.load({
               ctx.slots.register(
                 {
                   name: 'plugins.row.config',
-                  key: '@local/dsh-se-workflow#se-workflow',
+                  key: 'dsh-se-workflow#se-workflow',
                   locale: 'seWorkflow',
                 },
                 ConfigPage,

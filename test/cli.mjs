@@ -33,7 +33,7 @@ assert.ok(expression, 'patch carries a dynamic wrapper path');
 const evaluate = new Function('ctx', 'expr', 'with (ctx) { return eval(expr) }');
 assert.equal(
   evaluate({ get: () => ({ dir: '/profile' }) }, expression),
-  '/profile/node_modules/@local/dsh-se-workflow/bin/codegraph-mcp.js',
+  '/profile/node_modules/dsh-se-workflow/bin/codegraph-mcp.js',
   'the wrapper path follows the profile directory',
 );
 

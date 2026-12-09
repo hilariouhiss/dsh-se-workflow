@@ -1,11 +1,25 @@
 {
-  "name": "@local/dsh-se-workflow",
-  "version": "0.5.0",
-  "private": true,
+  "name": "dsh-se-workflow",
+  "version": "0.6.0",
   "scripts": { "test": "node test/run.mjs" },
-  "engines": { "dsh": "^0.2.2-rc.5 || ^0.2.3-alpha.4" },
+  "engines": { "node": ">=22.20.0", "dsh": "^0.2.2-rc.5 || ^0.2.3-alpha.4" },
   "type": "module",
   "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered spec-driven/TDD flow over openspec and codegraph.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hilariouhiss/dsh-se-workflow.git"
+  },
+  "homepage": "https://github.com/hilariouhiss/dsh-se-workflow#readme",
+  "bugs": {
+    "url": "https://github.com/hilariouhiss/dsh-se-workflow/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "software-engineering",
+    "sdd",
+    "tdd"
+  ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -41,7 +55,6 @@
     "@dietrichgebert/ponytail": "^5.3.3"
   }
 }
-
 
 
 

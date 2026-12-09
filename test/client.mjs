@@ -154,7 +154,7 @@ module.apply(ctx);
 
 const config = registrations.find((entry) => entry.options.name === 'plugins.row.config');
 assert.ok(config, '注册了 plugins.row.config');
-assert.equal(config.options.key, '@local/dsh-se-workflow#se-workflow');
+assert.equal(config.options.key, 'dsh-se-workflow#se-workflow');
 assert.equal(config.options.locale, 'seWorkflow');
 const dictionary = locales.find((entry) => entry.namespace === 'seWorkflow').dictionary.zh;
 assert.equal(dictionary.confirmPaceHint, undefined, '设置页不再复述确认节奏');
