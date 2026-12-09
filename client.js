@@ -1379,14 +1379,17 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Poll one session's workflow snapshot while mounted, auto-opening each new
-     * review request once. Shared by the sidebar panel and the input dock.
+     * Follow one session's workflow snapshot while mounted, auto-opening each
+     * new review request once. The Host file-change stream is the main refresh
+     * path; a bounded poll remains only as the fallback for hosts without it.
+     * Shared by the sidebar panel and the input dock.
      * @param {(root: string | null) => Promise<object>} readState - snapshot reader.
      * @param {(root: string | null, path: string) => void} openReview - document opener.
      * @param {(key: string) => string} useProjection - session projection hook.
+     * @param {((root: string | null) => AsyncIterable<object> | null) | undefined} watchState - change-stream opener.
      * @returns {{ state: object | undefined, error: string | null, open: ((path: string) => void) | undefined }} snapshot state
      */
-    function useWorkflowSnapshot(readState, openReview, useProjection) {
+    function useWorkflowSnapshot(readState, openReview, useProjection, watchState) {
       const [state, setState] = React.useState(undefined);
       const [error, setError] = React.useState(null);
       const projection =
@@ -1395,7 +1398,13 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => {
         let alive = true;
-        const tick = async () => {
+        let generation = 0;
+        let stream = null;
+        let timer = null;
+        const hiddenNow = () =>
+          typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
+        const refresh = async () => {
           try {
             const next = await readState(root);
             if (!alive) return;
@@ -1411,7 +1420,7 @@ window.__ModuleLoader__.load({
                     openReview(root, next.review.path);
                     openedReviews.add(key);
                   } catch (error) {
-                    // 失败不写入去重集合，下一轮轮询会重试；只警告一次并保留
+                    // 失败不写入去重集合，下一次刷新会重试；只警告一次并保留
                     // 面板与手动“打开”按钮，避免把整块状态替换成错误页。
                     if (!warnedReviews.has(key)) {
                       warnedReviews.add(key);
@@ -1425,39 +1434,115 @@ window.__ModuleLoader__.load({
             if (alive) setError(String(err));
           }
         };
-        const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-        let timer = hidden ? null : setInterval(tick, 1000);
-        if (!hidden) tick();
+
+        const stopPoll = () => {
+          if (timer === null) return;
+          clearInterval(timer);
+          timer = null;
+        };
+        const startPoll = () => {
+          if (!alive || hiddenNow() || timer !== null) return;
+          timer = setInterval(refresh, 1000);
+        };
+        const stopWatch = () => {
+          const current = stream;
+          stream = null;
+          if (current === null) return;
+          try {
+            const closing = current.dispose();
+            if (closing && typeof closing.catch === 'function') closing.catch(() => {});
+          } catch {
+            /* 释放失败不阻塞卸载 */
+          }
+        };
+        const startWatch = () => {
+          if (!alive || hiddenNow() || stream !== null) return;
+          let current = null;
+          try {
+            current = typeof watchState === 'function' ? watchState(root) : null;
+          } catch {
+            current = null;
+          }
+          if (!current || typeof current[Symbol.asyncIterator] !== 'function') {
+            startPoll();
+            return;
+          }
+          stopPoll();
+          stream = current;
+          const own = ++generation;
+          void (async () => {
+            try {
+              for await (const item of current) {
+                if (!alive || own !== generation) return;
+                const frame = item && item.value ? item.value : item;
+                if (!frame) continue;
+                if (frame.kind === 'ready') {
+                  if (typeof item.accept === 'function') item.accept();
+                  continue;
+                }
+                if (frame.kind === 'change') {
+                  if (typeof item.accept === 'function') item.accept();
+                  await refresh();
+                }
+              }
+              if (alive && own === generation) {
+                stream = null;
+                startPoll();
+              }
+            } catch {
+              // 宿主拒绝或中断变更流：退回有界轮询，面板照常可用。
+              if (alive && own === generation) {
+                stream = null;
+                startPoll();
+              }
+            } finally {
+              if (own === generation) {
+                stream = null;
+                try {
+                  current.dispose?.();
+                } catch {
+                  /* 释放失败不阻塞 */
+                }
+              }
+            }
+          })();
+        };
         const onVisibility = () => {
           if (typeof document === 'undefined') return;
           if (document.visibilityState === 'hidden') {
-            if (timer !== null) {
-              clearInterval(timer);
-              timer = null;
-            }
-          } else if (timer === null) {
-            timer = setInterval(tick, 1000);
-            void tick();
+            generation += 1;
+            stopWatch();
+            stopPoll();
+          } else {
+            void refresh();
+            startWatch();
           }
         };
+
+        if (!hiddenNow()) {
+          void refresh();
+          startWatch();
+        }
         if (typeof document !== 'undefined') {
           document.addEventListener('visibilitychange', onVisibility);
         }
         return () => {
           alive = false;
-          if (timer !== null) clearInterval(timer);
+          generation += 1;
+          stopWatch();
+          stopPoll();
           if (typeof document !== 'undefined') {
             document.removeEventListener('visibilitychange', onVisibility);
           }
         };
-      }, [readState, openReview, root]);
+      }, [readState, openReview, root, watchState]);
 
       const open = typeof openReview === 'function' ? (path) => openReview(root, path) : undefined;
       return { state, error, open };
     }
 
-    function WorkflowPanel({ t, readState, openReview, useProjection }) {
-      const { state, error, open } = useWorkflowSnapshot(readState, openReview, useProjection);
+    function WorkflowPanel({ t, readState, openReview, useProjection, watchState }) {
+      const { state, error, open } = useWorkflowSnapshot(readState, openReview, useProjection, watchState);
       return renderPanel(state, error, t, open);
     }
 
@@ -1466,8 +1551,8 @@ window.__ModuleLoader__.load({
      * @param {object} props - slot props.
      * @returns {object | null} React element
      */
-    function WorkflowDock({ t, readState, openReview, useProjection }) {
-      const { state, error, open } = useWorkflowSnapshot(readState, openReview, useProjection);
+    function WorkflowDock({ t, readState, openReview, useProjection, watchState }) {
+      const { state, error, open } = useWorkflowSnapshot(readState, openReview, useProjection, watchState);
       const [expanded, setExpanded] = React.useState(false);
       return renderDock(state, error, t, open, expanded, () => {
         setExpanded((value) => !value);
@@ -1491,6 +1576,12 @@ window.__ModuleLoader__.load({
           () => ctx.locale.register('seWorkflow', dictionaries),
           'se-workflow: client dictionaries',
         );
+        const statePathFor = (sessionId, root) => {
+          const safe = String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
+          return root
+            ? `${String(root).replace(/\\/g, '/')}/.sdd/sessions/${safe}.json`
+            : `.sdd/sessions/${safe}.json`;
+        };
         const panelDeps = (sessionId) => ({
           sessionId,
           openReview: (root, path) => {
@@ -1511,11 +1602,7 @@ window.__ModuleLoader__.load({
             );
           },
           readState: async (root) => {
-            const safeSession =
-              String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
-            const sessionPath = root
-              ? `${String(root).replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
-              : `.sdd/sessions/${safeSession}.json`;
+            const sessionPath = statePathFor(sessionId, root);
             const legacyPath = root
               ? `${String(root).replace(/\\/g, '/')}/.sdd/state.json`
               : '.sdd/state.json';
@@ -1585,6 +1672,28 @@ window.__ModuleLoader__.load({
               review: null,
             };
           },
+          watchState: (root) => {
+            const remote = ctx.remote;
+            if (
+              !remote ||
+              typeof remote.$stream !== 'function' ||
+              !remote.workspaceFiles ||
+              typeof remote.workspaceFiles.changes !== 'function'
+            ) {
+              return null;
+            }
+            try {
+              return remote.$stream({
+                name: `se-workflow state of ${sessionId}`,
+                open: (signal) => remote.workspaceFiles.changes(sessionId, statePathFor(sessionId, root), signal),
+                ended: () => new Error(`se-workflow state watch of ${sessionId} ended`),
+              });
+            } catch {
+              return null;
+            }
+          },
+          // shortcut: 只监听会话快照；绕过 se 直接跑 openspec archive 时，
+          // 面板要等下一次快照写入才清掉旧 change。真遇到再订阅 change 的 yaml。
         });
 
         const registerSidebar = () => {

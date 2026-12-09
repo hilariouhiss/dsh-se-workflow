@@ -94,6 +94,26 @@ const snapshot = {
   review: { reason: '段 1 待确认', path: 'openspec/changes/x/spec.md' },
   autoOpenReview: true,
 };
+const watchRequests = [];
+const remoteStreams = [];
+function fakeRemoteStream(options) {
+  remoteStreams.push(options);
+  const iterator = options.open(new AbortController().signal)[Symbol.asyncIterator]();
+  return {
+    dispose() {
+      return Promise.resolve(iterator.return ? iterator.return() : undefined);
+    },
+    [Symbol.asyncIterator]() {
+      return {
+        async next() {
+          const next = await iterator.next();
+          if (next.done) return { value: undefined, done: true };
+          return { value: { value: next.value, accept() {} }, done: false };
+        },
+      };
+    },
+  };
+}
 const ctx = {
   effect(fn) {
     const dispose = fn();
@@ -182,10 +202,19 @@ const ctx = {
     },
   },
   remote: {
+    $stream(options) {
+      return fakeRemoteStream(options);
+    },
     workspaceFiles: {
       async read(sessionId, path) {
         readPaths.push(path);
         return { ok: true, value: { text: JSON.stringify(snapshot) } };
+      },
+      changes(sessionId, path) {
+        watchRequests.push({ sessionId, path });
+        return (async function* () {
+          yield { kind: 'ready' };
+        })();
       },
     },
   },
@@ -942,6 +971,216 @@ dockComponent({
 });
 await new Promise((resolve) => setTimeout(resolve, 10));
 assert.deepEqual(dockOpened, ['dock.md'], '输入框面板自动打开待审文档');
+
+// --- event-driven refresh: watch is the main path, poll is the fallback -----
+function createWatchController() {
+  const state = { calls: 0, disposed: 0, roots: [], streams: [] };
+  return {
+    state,
+    push(frame) {
+      const stream = state.streams.at(-1);
+      if (stream) stream.push(frame);
+    },
+    watch(root) {
+      state.calls += 1;
+      state.roots.push(root);
+      const frames = [];
+      const waiters = [];
+      let closed = false;
+      const wake = () => {
+        for (const resolve of waiters.splice(0)) resolve();
+      };
+      const stream = {
+        push(frame) {
+          frames.push({ value: frame, accept() {} });
+          wake();
+        },
+        dispose() {
+          state.disposed += 1;
+          closed = true;
+          wake();
+          return Promise.resolve();
+        },
+        [Symbol.asyncIterator]() {
+          return {
+            async next() {
+              for (;;) {
+                const item = frames.shift();
+                if (item) return { value: item, done: false };
+                if (closed) return { value: undefined, done: true };
+                await new Promise((resolve) => waiters.push(resolve));
+              }
+            },
+            async return() {
+              closed = true;
+              wake();
+              return { value: undefined, done: true };
+            },
+          };
+        },
+      };
+      state.streams.push(stream);
+      return stream;
+    },
+  };
+}
+
+const watchSetInterval = globalThis.setInterval;
+const watchClearInterval = globalThis.clearInterval;
+let watchPolls = 0;
+globalThis.setInterval = () => {
+  watchPolls += 1;
+  return 0;
+};
+globalThis.clearInterval = () => {};
+
+const primaryWatch = createWatchController();
+const primaryReads = [];
+const primaryBefore = effectCleanups.length;
+panel.component({
+  t,
+  useProjection: () => 'C:/hook',
+  readState: async (root) => {
+    primaryReads.push(root);
+    return { ...snapshot, revision: 900, review: null };
+  },
+  openReview: () => {},
+  watchState: primaryWatch.watch,
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(primaryWatch.state.calls, 1, '挂载后订阅快照变更流');
+assert.deepEqual(primaryWatch.state.roots, ['C:/hook'], '订阅使用工作目录投影');
+assert.equal(primaryReads.length, 1, '挂载先读一次快照');
+assert.equal(watchPolls, 0, '有变更流时不启动轮询');
+primaryWatch.push({ kind: 'ready' });
+primaryWatch.push({
+  kind: 'change',
+  change: { absolutePath: 'C:/hook/.sdd/sessions/session-1.json', version: 2 },
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(primaryReads.length, 2, '收到 change 帧后重读快照');
+const primaryCleanup = effectCleanups[primaryBefore];
+assert.equal(typeof primaryCleanup, 'function', '面板注册清理函数');
+primaryCleanup();
+assert.equal(primaryWatch.state.disposed, 1, '卸载时释放变更流');
+
+watchPolls = 0;
+const fallbackReads = [];
+const fallbackBefore = effectCleanups.length;
+panel.component({
+  t,
+  useProjection: () => 'C:/hook',
+  readState: async () => {
+    fallbackReads.push(1);
+    return { ...snapshot, revision: 901, review: null };
+  },
+  openReview: () => {},
+  watchState: () => null,
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(watchPolls, 1, '没有变更流时退回轮询');
+assert.equal(fallbackReads.length, 1, '退化路径仍读一次快照');
+effectCleanups[fallbackBefore]();
+
+watchPolls = 0;
+const throwingBefore = effectCleanups.length;
+panel.component({
+  t,
+  useProjection: () => 'C:/hook',
+  readState: async () => ({ ...snapshot, revision: 902, review: null }),
+  openReview: () => {},
+  watchState: () => {
+    throw new Error('watch unavailable');
+  },
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(watchPolls, 1, '变更流抛错时退回轮询');
+effectCleanups[throwingBefore]();
+
+// 订阅建立后宿主才拒绝（SSH 的 watch-unsupported）：迭代报错也要退回轮询。
+watchPolls = 0;
+const erroringReads = [];
+const erroringBefore = effectCleanups.length;
+panel.component({
+  t,
+  useProjection: () => 'C:/hook',
+  readState: async () => {
+    erroringReads.push(1);
+    return { ...snapshot, revision: 904, review: null };
+  },
+  openReview: () => {},
+  watchState: () => ({
+    dispose() {
+      return Promise.resolve();
+    },
+    [Symbol.asyncIterator]() {
+      return {
+        async next() {
+          throw new Error('workspace-file/watch-unsupported');
+        },
+      };
+    },
+  }),
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(watchPolls, 1, '变更流报错时退回轮询');
+assert.equal(erroringReads.length, 1, '报错前的首读保留');
+effectCleanups[erroringBefore]();
+
+const previousDocument = globalThis.document;
+const visibilityListeners = new Set();
+globalThis.document = {
+  visibilityState: 'hidden',
+  addEventListener(type, listener) {
+    if (type === 'visibilitychange') visibilityListeners.add(listener);
+  },
+  removeEventListener(type, listener) {
+    if (type === 'visibilitychange') visibilityListeners.delete(listener);
+  },
+};
+const hiddenWatch = createWatchController();
+const hiddenReads = [];
+const hiddenBefore = effectCleanups.length;
+panel.component({
+  t,
+  useProjection: () => null,
+  readState: async () => {
+    hiddenReads.push(1);
+    return { ...snapshot, revision: 903, review: null };
+  },
+  openReview: () => {},
+  watchState: hiddenWatch.watch,
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(hiddenReads.length, 0, '页面隐藏时不读快照');
+assert.equal(hiddenWatch.state.calls, 0, '页面隐藏时不订阅变更流');
+globalThis.document.visibilityState = 'visible';
+for (const listener of visibilityListeners) listener();
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.equal(hiddenReads.length, 1, '重新可见时立即读快照');
+assert.equal(hiddenWatch.state.calls, 1, '重新可见时恢复订阅');
+effectCleanups[hiddenBefore]();
+if (previousDocument === undefined) delete globalThis.document;
+else globalThis.document = previousDocument;
+globalThis.setInterval = watchSetInterval;
+globalThis.clearInterval = watchClearInterval;
+
+// apply 层：watchState 订阅当前会话的快照路径
+const probeStream = injected.watchState('C:/work');
+assert.ok(probeStream, '注入 watchState 并返回变更流');
+const probeIterator = probeStream[Symbol.asyncIterator]();
+const probeFirst = await probeIterator.next();
+assert.equal(probeFirst.value.value.kind, 'ready', '变更流先给 ready 帧');
+assert.deepEqual(
+  watchRequests.at(-1),
+  { sessionId: 'session-1', path: 'C:/work/.sdd/sessions/session-1.json' },
+  'watchState 订阅当前会话快照',
+);
+await probeStream.dispose();
+const savedStreamMethod = ctx.remote.$stream;
+delete ctx.remote.$stream;
+assert.equal(injected.watchState('C:/work'), null, '宿主没有变更流时返回 null');
+ctx.remote.$stream = savedStreamMethod;
 
 const originalClearInterval = globalThis.clearInterval;
 let cleared = 0;
