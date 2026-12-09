@@ -319,7 +319,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 
 ### Requirement: 面板只显示用户可读的状态
 
-工作流面板 MUST NOT 展示模型内部指令（如 sdd 动作或 next 文本）。空闲态 MUST 只显示一句“没有进行中的 change”，该提示 MUST NOT 包含 sdd 命令，MUST NOT 在其它位置重复。设置页与侧栏入口 MUST 用标题、选项和控件自解释，MUST NOT 用说明段落复述标题。
+工作流面板 MUST NOT 展示模型内部指令（如 sdd 动作或 next 文本）。空闲态 MUST 只显示一句“没有进行中的 change”，该提示 MUST NOT 包含 sdd 命令，MUST NOT 在其它位置重复。设置页与侧栏入口 MUST 用标题、选项和控件自解释，MUST NOT 用说明段落复述标题。侧栏入口 MUST 提供一行说明它打开什么，并显示已注册的快捷键；图标 MUST 使用主题 token，随明暗主题变化。
 
 #### Scenario: 活跃面板不显示模型指令
 
@@ -336,10 +336,10 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 - **WHEN** 打开设置页
 - **THEN** 不显示 confirmPaceHint/autoOpenHint 说明段；选项描述与开关标签保留
 
-#### Scenario: 侧栏入口只有标题
+#### Scenario: 侧栏入口带一行说明和快捷键
 
 - **WHEN** 右侧栏渲染 guide 入口
-- **THEN** 只显示标题与图标，不显示说明副标题
+- **THEN** 显示标题、一行说明、主题图标和 Ctrl+Alt+S 快捷键，不显示说明段落
 
 <!-- sdd:section id=9 status=confirmed -->
 

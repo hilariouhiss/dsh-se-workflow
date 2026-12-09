@@ -41,6 +41,8 @@ window.__ModuleLoader__.load({
         readonly: '当前宿主未提供可写的配置表单',
         readonlyHint: '可以修改 profile 的 cordis.patch.yml 中 se-workflow 行的 config。',
         panelTitle: 'SDD 工作流',
+        panelDescription: '查看挡位、规格与验证进度',
+        shortcutNoSession: '先打开一个会话',
         panelLoading: '正在读取工作流状态…',
         panelError: '读取工作流状态失败',
         tier: '挡位',
@@ -105,6 +107,8 @@ window.__ModuleLoader__.load({
         readonly: 'This host provides no writable configuration form',
         readonlyHint: 'Edit the se-workflow row config in the profile cordis.patch.yml.',
         panelTitle: 'SDD workflow',
+        panelDescription: 'Tier, spec, and verification progress',
+        shortcutNoSession: 'Open a session first',
         panelLoading: 'Reading workflow state…',
         panelError: 'Could not read the workflow state',
         tier: 'Tier',
@@ -747,88 +751,42 @@ window.__ModuleLoader__.load({
       }
     `;
 
-    const GUIDE_STYLE = `
-      .se-workflow-guide {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        box-sizing: border-box;
-        width: 100%;
-        min-height: 56px;
-        padding: 14px 20px;
-        overflow: hidden;
-        color: var(--dsw-alias-label-primary);
-        background: var(--dsw-alias-bg-layer-1);
-        border: 0.5px solid var(--dsw-alias-border-l3);
-        border-radius: var(--dsl-guide-entry-radius, var(--dsw-radius-xl));
-      }
-      @media (hover: hover) {
-        .se-workflow-guide:hover {
-          background: var(--dsw-alias-interactive-bg-hover);
-        }
-      }
-      .se-workflow-guide-main {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        cursor: pointer;
-      }
-      .se-workflow-guide-main:focus-visible {
-        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-        outline-offset: -2px;
-      }
-      .se-workflow-guide-icon {
-        position: relative;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex: none;
-        width: 26px;
-        height: 26px;
-        color: var(--dsw-alias-label-secondary);
-        pointer-events: none;
-      }
-      .se-workflow-guide-icon svg {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      .se-workflow-guide-copy {
-        position: relative;
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        gap: 3px;
-        min-width: 0;
-        pointer-events: none;
-      }
-      .se-workflow-guide-title {
-        overflow: hidden;
-        font-size: 14px;
-        line-height: 1.4;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-      }
-
-    `;
-
-    // The plugin icon, inlined so the guide card needs no asset URL.
-    const GUIDE_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1f2a44"/>
-  <path d="M14 46V18" stroke="#5ee0b0" stroke-width="3" stroke-linecap="round"/>
-  <path d="M14 46h36" stroke="#5ee0b0" stroke-width="3" stroke-linecap="round"/>
-  <rect x="19" y="30" width="8" height="12" rx="2" fill="#5ee0b0" opacity="0.55"/>
-  <rect x="30" y="22" width="8" height="20" rx="2" fill="#5ee0b0" opacity="0.78"/>
-  <rect x="41" y="14" width="8" height="28" rx="2" fill="#5ee0b0"/>
-  <circle cx="19" cy="20" r="3" fill="#ffd166"/>
-  <path d="M19 20l7-6 6 4 8-8" stroke="#ffd166" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
+    /**
+     * Guide icon that follows the active theme: the plate uses currentColor and
+     * the chart uses DSH state tokens, so it reads on light and dark cards.
+     * @param {{ size?: number, className?: string }} props - icon props.
+     * @returns {object} React element
+     */
+    function WorkflowIcon({ size = 22, className } = {}) {
+      const ink = 'var(--dsw-alias-state-success-primary)';
+      const accent = 'var(--dsw-alias-state-warn-primary)';
+      return h(
+        'svg',
+        {
+          xmlns: 'http://www.w3.org/2000/svg',
+          viewBox: '0 0 64 64',
+          width: size,
+          height: size,
+          className,
+          'aria-hidden': true,
+        },
+        h('rect', { x: 2, y: 2, width: 60, height: 60, rx: 14, fill: 'currentColor', opacity: 0.12 }),
+        h('path', { d: 'M14 46V18', stroke: ink, strokeWidth: 3, strokeLinecap: 'round' }),
+        h('path', { d: 'M14 46h36', stroke: ink, strokeWidth: 3, strokeLinecap: 'round' }),
+        h('rect', { x: 19, y: 30, width: 8, height: 12, rx: 2, fill: ink, opacity: 0.55 }),
+        h('rect', { x: 30, y: 22, width: 8, height: 20, rx: 2, fill: ink, opacity: 0.78 }),
+        h('rect', { x: 41, y: 14, width: 8, height: 28, rx: 2, fill: ink }),
+        h('circle', { cx: 19, cy: 20, r: 3, fill: accent }),
+        h('path', {
+          d: 'M19 20l7-6 6 4 8-8',
+          stroke: accent,
+          strokeWidth: 2,
+          fill: 'none',
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }),
+      );
+    }
 
     function panelBadge(text, tone) {
       return h('span', { className: 'se-workflow-badge', 'data-tone': tone }, text);
@@ -847,45 +805,6 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'se-workflow-scroll' }, ...(Array.isArray(content) ? content : [content])),
         footer ?? null,
-      );
-    }
-
-    /**
-     * The 0.2.3 sidebar guide card. The guide dispatches this card by the tab
-     * type id; clicking it opens the workflow panel tab.
-     * @param {object} props - owner copy plus the tab-info hook.
-     * @returns {object} React element
-     */
-    function GuideCard({ kind, title, useTabInfo }) {
-      const tab = typeof useTabInfo === 'function' ? useTabInfo().tab : undefined;
-      const open = () => {
-        if (tab && tab.actions && typeof tab.actions.openTab === 'function') {
-          tab.actions.openTab(kind, { replaceTab: true });
-        }
-      };
-      return h(
-        'div',
-        { className: 'se-workflow-guide', 'data-sidebar-right-guide-entry': kind },
-        h('style', { dangerouslySetInnerHTML: { __html: GUIDE_STYLE } }),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'se-workflow-guide-main',
-            onClick: open,
-            'aria-label': title,
-          },
-        ),
-        h('span', {
-          className: 'se-workflow-guide-icon',
-          'aria-hidden': true,
-          dangerouslySetInnerHTML: { __html: GUIDE_ICON },
-        }),
-        h(
-          'span',
-          { className: 'se-workflow-guide-copy', 'aria-hidden': true },
-          h('span', { className: 'se-workflow-guide-title' }, title),
-        ),
       );
     }
 
@@ -1271,6 +1190,7 @@ window.__ModuleLoader__.load({
         'sidebarRight',
         'sidebarRightTabs',
         'locale',
+        'shortcuts',
         'remote',
         'remote.workspaceFiles',
       ],
@@ -1291,6 +1211,9 @@ window.__ModuleLoader__.load({
                   id: 'workflow',
                   order: 10,
                   title: () => t('panelTitle'),
+                  description: () => t('panelDescription'),
+                  icon: WorkflowIcon,
+                  commandId: 'se-workflow.open',
                 },
               ],
             }),
@@ -1298,17 +1221,31 @@ window.__ModuleLoader__.load({
         );
         ctx.effect(
           () =>
-            ctx.slots.inject('sidebar.right.tab.guide.entry', () =>
-              ctx.slots.register(
-                {
-                  name: 'sidebar.right.tab.guide.entry',
-                  key: PANEL_ID,
-                  locale: 'seWorkflow',
-                },
-                GuideCard,
-              ),
-            ),
-          'se-workflow: workflow guide entry',
+            ctx.shortcuts.register({
+              id: 'se-workflow.open',
+              label: () => t('panelTitle'),
+              aliases: ['sdd workflow', 'software engineering workflow'],
+              defaults: {
+                'desktop:macos': { code: 'KeyS', modifiers: ['meta', 'alt'] },
+                'desktop:windows': { code: 'KeyS', modifiers: ['control', 'alt'] },
+                'desktop:linux': { code: 'KeyS', modifiers: ['control', 'alt'] },
+                'web:macos': { code: 'KeyS', modifiers: ['meta', 'alt'] },
+                'web:windows': { code: 'KeyS', modifiers: ['control', 'alt'] },
+              },
+              regions: ['page'],
+              modals: [],
+              resolve: ({ target: element }) => {
+                const target = ctx.sidebarRight.commandTarget(element);
+                if (target === undefined) {
+                  return { status: 'blocked', reason: t('shortcutNoSession') };
+                }
+                return {
+                  status: 'handled',
+                  run: () => ctx.sidebarRight.openTabFromTarget(PANEL_KIND, target),
+                };
+              },
+            }),
+          'se-workflow: workflow shortcut',
         );
         ctx.effect(
           () =>

@@ -47,7 +47,7 @@ const module = spec.factory((id) => {
   throw new Error(`unexpected require: ${id}`);
 });
 assert.ok(Array.isArray(module.inject), '提供 inject 服务列表');
-for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'remote', 'remote.workspaceFiles']) {
+for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'shortcuts', 'remote', 'remote.workspaceFiles']) {
   assert.ok(module.inject.includes(service), `inject 包含 ${service}`);
 }
 assert.equal(typeof module.apply, 'function', 'apply 存在');
@@ -56,9 +56,12 @@ assert.equal(typeof module.apply, 'function', 'apply 存在');
 const registrations = [];
 const locales = [];
 const tabTypes = [];
+const shortcuts = [];
 const openedTabs = [];
 const openedResources = [];
 const readPaths = [];
+const commandTarget = { paneId: 'pane-1' };
+const panelOpened = [];
 const snapshot = {
   revision: 7,
   tier: 'm',
@@ -111,6 +114,18 @@ const ctx = {
     openResource(address) {
       openedResources.push(address);
     },
+    commandTarget() {
+      return commandTarget;
+    },
+    openTabFromTarget(kind, target) {
+      panelOpened.push({ kind, target });
+    },
+  },
+  shortcuts: {
+    register(definition) {
+      shortcuts.push(definition);
+      return () => {};
+    },
   },
   sessions: {
     binding(sessionId) {
@@ -144,7 +159,8 @@ assert.equal(config.options.locale, 'seWorkflow');
 const dictionary = locales.find((entry) => entry.namespace === 'seWorkflow').dictionary.zh;
 assert.equal(dictionary.confirmPaceHint, undefined, '设置页不再复述确认节奏');
 assert.equal(dictionary.autoOpenHint, undefined, '自动打开不再复述');
-assert.equal(dictionary.guideDescription, undefined, '入口不再有副标题');
+assert.equal(dictionary.panelDescription, '查看挡位、规格与验证进度', '入口有一行说明');
+assert.equal(dictionary.shortcutNoSession, '先打开一个会话');
 assert.equal(dictionary.confirmPace, '确认节奏', '设置页用确认节奏');
 assert.equal(dictionary.supervised, '步步确认');
 assert.equal(dictionary.standard, '关键点确认');
@@ -232,38 +248,40 @@ assert.ok(
   '异常时显示原始原因',
 );
 
-// --- guide entry: the 0.2.3 sidebar guide card -------------------------------
-const guide = registrations.find((entry) => entry.options.name === 'sidebar.right.tab.guide.entry');
-assert.ok(guide, '注册 sidebar.right.tab.guide.entry');
-assert.equal(guide.options.key, module.__test.PANEL_ID);
-assert.equal(guide.options.locale, 'seWorkflow');
-const guideOpened = [];
-const guideTree = guide.component({
-  kind: 'se-workflow',
-  title: 'SDD 工作流',
-  useTabInfo: () => ({
-    tab: {
-      actions: {
-        openTab: (kind, options) => guideOpened.push({ kind, options }),
-      },
-    },
-  }),
-});
-const guideButton = findAll(guideTree, (node) => node.type === 'button')[0];
-assert.ok(guideButton, 'guide 卡片有打开按钮');
-guideButton.props.onClick();
-assert.deepEqual(guideOpened, [{ kind: 'se-workflow', options: { replaceTab: true } }]);
-assert.match(JSON.stringify(guideTree), /SDD 工作流/, 'guide 卡片显示标题');
-assert.match(JSON.stringify(guideTree), /se-workflow-guide-icon/, 'guide 卡片渲染插件图标');
+// --- guide entry: standard card, theme icon, description, shortcut -----------
+const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND);
+assert.ok(tabType, '注册 se-workflow 页签类型');
+const guideEntry = tabType.guide?.[0];
+assert.ok(guideEntry, '注册右侧栏 guide 入口');
+assert.equal(guideEntry.id, 'workflow');
+assert.equal(guideEntry.order, 10);
+assert.equal(guideEntry.title(), 'WF 标题');
+assert.equal(guideEntry.description(), 'panelDescription');
+assert.equal(guideEntry.commandId, 'se-workflow.open');
+assert.equal(
+  registrations.some((entry) => entry.options.name === 'sidebar.right.tab.guide.entry'),
+  false,
+  '入口使用标准 guide 卡片，不再自定义',
+);
+assert.equal(typeof guideEntry.icon, 'function', '入口提供图标组件');
+const iconText = JSON.stringify(guideEntry.icon({ size: 22, className: 'se-icon' }));
+assert.match(iconText, /var\(--dsw-alias-|currentColor/, '图标使用主题 token');
+assert.doesNotMatch(iconText, /#1f2a44/, '图标不再写死暗色方块');
+const shortcut = shortcuts.find((entry) => entry.id === 'se-workflow.open');
+assert.ok(shortcut, '注册 SDD 快捷键');
+assert.deepEqual(shortcut.defaults['web:windows'], { code: 'KeyS', modifiers: ['control', 'alt'] });
+const handled = shortcut.resolve({ target: {} });
+assert.equal(handled.status, 'handled');
+handled.run();
+assert.deepEqual(panelOpened, [{ kind: 'se-workflow', target: commandTarget }]);
+ctx.sidebarRight.commandTarget = () => undefined;
+assert.equal(shortcut.resolve({ target: {} }).status, 'blocked', '没有会话时阻止');
 
 // --- workflow panel type, body, and data read --------------------------------
 assert.ok(module.__test, '提供测试用纯函数');
-const tabType = tabTypes.find((entry) => entry.kind === module.__test.PANEL_KIND);
-assert.ok(tabType, '注册 se-workflow 页签类型');
 assert.equal(typeof tabType.title, 'function');
 assert.equal(tabType.title(''), 'WF 标题');
 assert.equal(tabType.guide?.[0]?.title(), 'WF 标题', '右侧栏 guide 入口可见');
-assert.equal(tabType.guide?.[0]?.description, undefined, '入口没有副标题');
 
 const panel = registrations.find(
   (entry) =>

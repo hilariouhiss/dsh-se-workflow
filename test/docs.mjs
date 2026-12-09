@@ -21,10 +21,6 @@ assert.match(implementation, /历史设计稿/, 'IMPLEMENTATION marks itself as 
 
 const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 assert.doesNotMatch(client, /function panelRow|function stageLabel|se-workflow-progress/, 'dead client helpers removed');
-assert.match(client, /\.se-workflow-guide\s*\{[^}]*padding:\s*14px 20px/s, 'guide card uses the host entry padding');
-assert.match(client, /\.se-workflow-guide\s*\{[^}]*align-items:\s*center/s, 'guide card centers its content');
-assert.match(client, /\.se-workflow-guide-icon\s*\{[^}]*width:\s*26px/s, 'guide card matches the host icon box');
-assert.match(client, /\.se-workflow-guide-title\s*\{[^}]*font-size:\s*14px/s, 'guide card title matches the host title');
 
 const plan = readFileSync(new URL('../docs/PLAN.md', import.meta.url), 'utf8');
 assert.match(plan, /B1\/B2\/B3 已实现/, 'PLAN marks B3 as implemented');
