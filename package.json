@@ -1,6 +1,6 @@
 {
   "name": "dsh-se-workflow",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "scripts": { "test": "node test/run.mjs" },
   "engines": { "node": ">=22.20.0", "dsh": "^0.2.2-rc.5 || ^0.2.3-alpha.4" },
   "type": "module",
