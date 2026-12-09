@@ -48,9 +48,18 @@ try {
   );
   writeFileSync(join(tree, 'node_modules', 'dep', 'index.js'), '// shortcut: 不该被扫到\n', 'utf8');
   writeFileSync(join(tree, 'readme.md'), '// shortcut: 文档不算\n', 'utf8');
+  writeFileSync(
+    join(tree, 'src', 'c.js'),
+    ['// shortcut: CRLF 文件也要扫到', 'export const c = 1;', ''].join('\r\n'),
+    'utf8',
+  );
 
   const result = scanDebt(tree);
-  assert.equal(result.items.length, 4, 'upper and lower case markers found');
+  assert.equal(result.items.length, 5, 'upper and lower case markers found');
+  assert.ok(
+    result.items.some((item) => item.file === 'src/c.js' && item.line === 1),
+    'CRLF 文件中的标记也能扫到',
+  );
   assert.equal(result.items[0].file, 'src/a.js');
   assert.equal(result.items[0].line, 1);
   assert.match(result.items[0].note, /队列/);
@@ -60,7 +69,7 @@ try {
     result.items.every((item) => !item.file.includes('node_modules')),
     'dependency directories are skipped',
   );
-  console.log(`ponytail: 12 assertions passed (package ${loaded ? 'installed' : 'missing'})`);
+  console.log(`ponytail: 13 assertions passed (package ${loaded ? 'installed' : 'missing'})`);
 } finally {
   rmSync(tree, { recursive: true, force: true });
 }
