@@ -26,6 +26,12 @@ jobs:
         run: pnpm test
       - name: Use npm with trusted publishing
         run: npm install -g npm@^11.5.1
+      - name: Check OIDC environment
+        shell: pwsh
+        run: |
+          Write-Output "npm: $(npm --version)"
+          Write-Output "id-token-url-set: $([bool]$env:ACTIONS_ID_TOKEN_REQUEST_URL)"
+          Write-Output "id-token-request-set: $([bool]$env:ACTIONS_ID_TOKEN_REQUEST_TOKEN)"
       - name: Check tag matches package version
         shell: pwsh
         run: |
@@ -39,4 +45,4 @@ jobs:
           files: '*.tgz'
           generate_release_notes: true
       - name: Publish to npm
-        run: npm publish --access public
+        run: npm publish --access public --loglevel verbose
