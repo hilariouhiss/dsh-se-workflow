@@ -6,12 +6,11 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
     runs-on: windows-latest
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -26,6 +25,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Test
         run: pnpm test
+      - name: Use npm with trusted publishing
+        run: npm install -g npm@^11.5.1
       - name: Check tag matches package version
         shell: pwsh
         run: |
@@ -39,11 +40,4 @@ jobs:
           files: '*.tgz'
           generate_release_notes: true
       - name: Publish to npm
-        if: env.NPM_TOKEN != ''
-        env:
-          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}
         run: npm publish --access public
-      - name: Skip npm publish
-        if: env.NPM_TOKEN == ''
-        shell: pwsh
-        run: Write-Output "::warning::NPM_TOKEN secret is not set; GitHub Release was created, npm publish skipped."
