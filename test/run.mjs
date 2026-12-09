@@ -1,4 +1,4 @@
-/** Run the self-contained test files; apply/tool need an external scratch project. */
+/** Run every test file; apply/tool create their own scratch project when no root is passed. */
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ const TESTS = [
   'config',
   'autonomy',
   'root',
+  'indexer',
   'state-dir',
   'gate',
   'tasks',
@@ -28,6 +29,8 @@ const TESTS = [
   'cli',
   'integration',
   'actions',
+  'apply',
+  'tool',
 ];
 
 let failed = 0;

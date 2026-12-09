@@ -12,6 +12,7 @@
 import { beginTurn, forget, stateOf } from './lib/state.js';
 import { createSddTool } from './lib/tool.js';
 import { attachGate } from './lib/gate.js';
+import { ensureCodegraphIndex } from './lib/doctor.js';
 import { loadSkillPack } from './lib/skills.js';
 import { loadPonytailSkill } from './lib/ponytail.js';
 import { createRootOf } from './lib/root.js';
@@ -187,7 +188,17 @@ export function apply(ctx, rawConfig) {
   });
 
   try {
-    ctx.tools.register(createSddTool({ ctx, config, rootOf, stateOf, getAutonomy, getAutoOpenReview }));
+    ctx.tools.register(
+      createSddTool({
+        ctx,
+        config,
+        rootOf,
+        stateOf,
+        getAutonomy,
+        getAutoOpenReview,
+        ensureIndex: (root) => ensureCodegraphIndex(root),
+      }),
+    );
   } catch (error) {
     ctx.logger?.error?.('se-workflow: sdd tool registration failed', error);
   }

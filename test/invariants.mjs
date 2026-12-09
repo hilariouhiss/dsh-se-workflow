@@ -61,6 +61,24 @@ await test('escalators can be switched off', () => {
   assert.equal(state.tier, 'l', 'the enabled escalator still promotes');
 });
 
+await test('only dependency manifests escalate as newDependency', () => {
+  const state = beginTurn({ id: 'inv-dep-manifest' }, 1, '改个 typo');
+  const options = {
+    ...tiers,
+    escalators: { publicApi: true, schemaChange: true, newDependency: true, crossModule: true },
+  };
+  noteFile(state, '.github/workflows/ci.yml', 1, options);
+  assert.equal(state.tier, 's', 'CI YAML is not a dependency change');
+  noteFile(state, 'tsconfig.json', 1, options);
+  assert.equal(state.tier, 's', 'tsconfig is not a dependency change');
+  noteFile(state, 'package.json', 1, options);
+  assert.equal(state.tier, 'l', 'package.json is a dependency change');
+
+  const lock = beginTurn({ id: 'inv-dep-lock' }, 1, '改个 typo');
+  noteFile(lock, 'yarn.lock', 1, options);
+  assert.equal(lock.tier, 'l', 'a dependency lock is a dependency change');
+});
+
 await test('the current change is the newest by tasks.md mtime', () => {
   const root = mkdtempSync(join(tmpdir(), 'inv-change-'));
   try {
@@ -116,6 +134,47 @@ await test('assess validates paths and records symbols and bucket flags', async 
   }
 });
 
+await test('assess honors disabled escalator switches', () => {
+  const state = beginTurn({ id: 'inv-assess-switch' }, 1, '改个 typo');
+  noteAssessment(
+    state,
+    { files: ['src/api/x.ts'], publicApi: true },
+    { crossModule: true, publicApi: false, schemaChange: false },
+  );
+  assert.equal(state.tier, 's', 'disabled publicApi does not promote');
+  assert.equal(state.assessed.publicApi, true, 'the fact is still recorded');
+  noteAssessment(
+    state,
+    { files: ['db/migrations/001.sql'] },
+    { crossModule: true, publicApi: false, schemaChange: false },
+  );
+  assert.equal(state.tier, 's', 'disabled schemaChange does not promote');
+  noteAssessment(
+    state,
+    { files: ['src/api/x.ts'] },
+    { crossModule: true, publicApi: true, schemaChange: true },
+  );
+  assert.equal(state.tier, 'l', 'the enabled escalator still promotes');
+});
+
+await test('root-level files are one module, not a cross-module change', () => {
+  const state = beginTurn({ id: 'inv-root-module' }, 1, '改个 typo');
+  noteAssessment(
+    state,
+    { files: ['index.js', 'client.js'] },
+    { crossModule: true, publicApi: true, schemaChange: true },
+  );
+  assert.equal(state.tier, 's', 'two root files are one module');
+
+  const cross = beginTurn({ id: 'inv-cross-module' }, 1, '改个 typo');
+  noteAssessment(
+    cross,
+    { files: ['src/a.ts', 'lib/b.ts'] },
+    { crossModule: true, publicApi: true, schemaChange: true },
+  );
+  assert.equal(cross.tier, 'l', 'different top-level directories still promote');
+});
+
 await test('a continuation keeps evidence while a new requirement resets it', () => {
   const agent = { id: 'inv-turn' };
   const first = beginTurn(agent, 1, '给列表加个筛选');
@@ -131,6 +190,15 @@ await test('a continuation keeps evidence while a new requirement resets it', ()
   assert.equal(fresh.red, 0, 'a new requirement resets evidence');
   assert.equal(fresh.assessed, null);
   assert.equal(fresh.tier, 'm');
+});
+
+await test('a new requirement starting with an acknowledgement resets evidence', () => {
+  const agent = { id: 'inv-cont-new' };
+  const first = beginTurn(agent, 1, '给列表加个筛选');
+  noteEvidence(first, { kind: 'test', command: 'node --test', ok: false });
+  const next = beginTurn(agent, 2, '好的，顺便把登录也加上');
+  assert.equal(next.red, 0, 'a new requirement does not inherit the old red test');
+  assert.equal(next.assessed, null);
 });
 
 await test('a quick pass clears the reported gaps', async () => {

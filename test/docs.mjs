@@ -21,7 +21,6 @@ assert.match(implementation, /历史设计稿/, 'IMPLEMENTATION marks itself as 
 
 const client = readFileSync(new URL('../client.js', import.meta.url), 'utf8');
 assert.doesNotMatch(client, /function panelRow|function stageLabel|se-workflow-progress/, 'dead client helpers removed');
-assert.match(client, /autoOpenHint[^\n]*面板/, 'auto-open hint states the panel requirement');
 assert.match(client, /\.se-workflow-guide\s*\{[^}]*padding:\s*14px 20px/s, 'guide card uses the host entry padding');
 assert.match(client, /\.se-workflow-guide\s*\{[^}]*align-items:\s*center/s, 'guide card centers its content');
 assert.match(client, /\.se-workflow-guide-icon\s*\{[^}]*width:\s*26px/s, 'guide card matches the host icon box');

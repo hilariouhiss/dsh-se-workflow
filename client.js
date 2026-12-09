@@ -936,17 +936,17 @@ window.__ModuleLoader__.load({
       const missing = snapshot.missing ?? [];
       const tier = snapshot.tier;
       const stage = snapshot.stage;
-      const idle = !change && drafts === 0 && confirmed === 0 && tier !== 's';
+      const idle = !change && drafts === 0 && confirmed === 0;
 
       let current = 'triage';
-      if (tier === 's') {
+      if (idle) {
+        current = 'triage';
+      } else if (tier === 's') {
         current = 'implement';
         if (stage === 'verify') current = 'verify';
         if (change && total > 0 && done === total) {
           current = evidence.green > 0 && missing.length === 0 ? 'archive' : 'verify';
         }
-      } else if (idle) {
-        current = 'triage';
       } else if (drafts > 0) {
         current = 'spec';
       } else if (change && total > 0 && done < total) {
@@ -1145,6 +1145,30 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Component-encode one id or path segment, keeping `:` literal for drive
+     * letters. Matches the file-resource address grammar.
+     * @param {unknown} segment - segment.
+     * @returns {string} encoded segment
+     */
+    function encodeSegment(segment) {
+      return encodeURIComponent(String(segment)).replace(/%3A/gi, ':');
+    }
+
+    /**
+     * Encode a slash-separated path segment by segment.
+     * @param {unknown} path - path.
+     * @returns {string} encoded path
+     */
+    function encodePath(path) {
+      return String(path)
+        .replace(/\\/g, '/')
+        .replace(/^(?:\.\/)+/, '')
+        .split('/')
+        .map(encodeSegment)
+        .join('/');
+    }
+
+    /**
      * Empty state shown before the first sdd action writes a snapshot.
      * @returns {object} idle snapshot
      */
@@ -1311,7 +1335,7 @@ window.__ModuleLoader__.load({
                           ? `${String(root).replace(/\\/g, '/')}/${path}`
                           : path;
                         ctx.sidebarRight.openResource(
-                          `dsh-resource://file/session/${sessionId}/${target}`,
+                          `dsh-resource://file/session/${encodeSegment(sessionId)}/${encodePath(target)}`,
                         );
                       },
                       readState: async (root) => {

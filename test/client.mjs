@@ -281,6 +281,13 @@ injected.openReview('C:/work', 'openspec/changes/x/spec.md');
 assert.deepEqual(openedResources, [
   'dsh-resource://file/session/session-1/C:/work/openspec/changes/x/spec.md',
 ]);
+openedResources.length = 0;
+injected.openReview('C:/work dir', 'a#b/spec.md');
+assert.deepEqual(
+  openedResources,
+  ['dsh-resource://file/session/session-1/C:/work%20dir/a%23b/spec.md'],
+  'resource address is component-encoded',
+);
 const fallbackRead = await injected.readState();
 assert.equal(fallbackRead.change.name, 'change-x', '无 live root 时回退到相对快照');
 assert.equal(readPaths.at(-2), '.sdd/sessions/session-1.json', '回退读取相对路径');
@@ -419,9 +426,30 @@ const quickModel = module.__test.deriveSteps({
   sections: { drafts: [], confirmed: [] },
   change: null,
 });
-assert.equal(quickModel.current, 'implement', 'S 挡直接进入实现');
-assert.equal(stepOf(quickModel, 'spec').status, 'skipped');
-assert.equal(stepOf(quickModel, 'tasks').status, 'skipped');
+assert.equal(quickModel.idle, true, 'S 挡没有 change 时回到空闲态');
+assert.equal(quickModel.current, 'triage');
+const quickTree = module.__test.renderPanel(
+  { ...snapshot, tier: 's', stage: 'quick', sections: { drafts: [], confirmed: [] }, change: null },
+  null,
+  t,
+  () => {},
+);
+assert.equal(
+  findAll(quickTree, (node) => node.props?.['data-step']).length,
+  1,
+  'S 挡没有 change 时只渲染一个节点',
+);
+
+const quickChangeModel = module.__test.deriveSteps({
+  ...snapshot,
+  tier: 's',
+  stage: 'quick',
+  sections: { drafts: [], confirmed: [] },
+  change: { name: 'quick', done: 0, total: 2 },
+});
+assert.equal(quickChangeModel.current, 'implement', 'S 挡有 change 时直接进入实现');
+assert.equal(stepOf(quickChangeModel, 'spec').status, 'skipped');
+assert.equal(stepOf(quickChangeModel, 'tasks').status, 'skipped');
 
 const emptyModel = module.__test.deriveSteps({
   ...snapshot,

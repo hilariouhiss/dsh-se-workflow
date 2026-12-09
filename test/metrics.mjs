@@ -58,6 +58,13 @@ try {
   assert.ok(metrics.formula, 'formulas travel with the numbers');
   assert.match(JSON.stringify(metrics.formula), /task/, 'the formula names the denominator');
 
+  // Several material deviations on one task must not push the rate above 100%.
+  addDeviation(root, { taskId: 'T1', affects: ['schema'], note: 'material again' });
+  addDeviation(root, { taskId: 'T1', affects: ['acceptance'], note: 'material once more' });
+  const capped = await tool.execute({ action: 'metrics' }, { agent });
+  assert.ok(capped.specDeviationRate <= 1, 'a rate cannot exceed 100%');
+  assert.ok(Math.abs(capped.specDeviationRate - 1 / 3) < 1e-9, 'distinct tasks with material deviations');
+
   // Review records with a taskId affect the reopen rate, not the deviation rate denominator.
   recordReview(root, { kind: 'suggestion', taskId: 'T9', note: '审查 1' });
   recordReview(root, { kind: 'suggestion', taskId: 'T9', note: '审查 2' });

@@ -157,13 +157,36 @@ try {
   assert.equal(stateOf(agent).red, 0, 'a passing output mentioning errors is not red');
   assert.equal(stateOf(agent).green, 1);
 
+  // --- a failing run counts as red only after this turn wrote a test ---
+  const evidenceAgent = { id: 'gate-red-evidence' };
+  beginTurn(evidenceAgent, 1, '给用户列表加个筛选');
+  ctx.listeners.get('tools/result')(
+    { name: 'bash', arguments: { command: 'node --test' }, agent: evidenceAgent, callId: 'no-test-write' },
+    { isError: false, content: [{ type: 'text', text: '1 test failed' }] },
+  );
+  assert.equal(stateOf(evidenceAgent).red, 0, 'a failing run without a test write is not red');
+  await ctx.listeners.get('tools/pre-execute')(
+    {
+      name: 'write',
+      arguments: { file_path: 'src/list.test.js', content: 'test\n' },
+      agent: evidenceAgent,
+      callId: 'test-write',
+    },
+    allow,
+  );
+  ctx.listeners.get('tools/result')(
+    { name: 'bash', arguments: { command: 'node --test' }, agent: evidenceAgent, callId: 'with-test-write' },
+    { isError: false, content: [{ type: 'text', text: '1 test failed' }] },
+  );
+  assert.equal(stateOf(evidenceAgent).red, 1, 'a failing run after writing a test is red');
+
   // --- appendWarning stays honest about shapes it cannot rewrite ---
   assert.equal(appendWarning({ kind: 'block' }, { content: [] }, 'x').kind, 'block');
   const valueOnly = appendWarning({ kind: 'accept', value: { ok: true } }, undefined, 'x');
   assert.equal(valueOnly.kind, 'accept');
   assert.equal(valueOnly.value.ok, true);
 
-  console.log('gate integration: 20 assertions passed');
+  console.log('gate integration: 22 assertions passed');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

@@ -7,11 +7,17 @@
  */
 
 import assert from 'node:assert/strict';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { apply } from '../index.js';
 import { ponytailRoot } from '../lib/ponytail.js';
+import { makeScratch } from './fixture.mjs';
 
-const ROOT = process.argv[2];
-assert.ok(ROOT, 'pass the scratch project root as argv[2]');
+const externalRoot = process.argv[2];
+const ROOT = externalRoot ?? (await makeScratch('se-apply-'));
+if (!externalRoot) process.on('exit', () => rmSync(ROOT, { recursive: true, force: true }));
+// Force the first status through the production auto-index wiring.
+if (!externalRoot) rmSync(join(ROOT, '.codegraph'), { recursive: true, force: true });
 
 const listeners = new Map();
 const registeredTools = [];
@@ -110,6 +116,7 @@ let status = await tool.execute({ action: 'status' }, { agent });
 assert.equal(status.tier, 'm', 'a feature request starts at M');
 assert.ok(status.change, 'reads the in-flight change from openspec/');
 assert.equal(status.change.name, 'add-multiply');
+assert.ok(existsSync(join(ROOT, '.codegraph')), 'the first status builds the codegraph index');
 
 // --- doctor against the real project and the real CLIs -----------------------
 const doctor = await tool.execute({ action: 'doctor' }, { agent });
@@ -142,4 +149,4 @@ assert.match(tool.output.render({ action: 'status' }, status)[0].text, /实际�
 const assessed = await tool.execute({ action: 'assess', files: ['src/api/list.ts'], publicApi: true }, { agent });
 assert.equal(assessed.tier, 'l', 'public contract touched → L');
 
-console.log('apply: 22 assertions passed');
+console.log('apply: 23 assertions passed');

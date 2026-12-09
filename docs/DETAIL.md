@@ -34,6 +34,8 @@
 
 **永远不拦**测试文件、文档、配置、`openspec/**`——写这些本来就是流程的一部分。
 
+归档前 `sdd archive` 会先跑 `openspec validate`，并拒绝未解决 blocker、material 偏差、未勾完的 tasks。
+
 ## 确认节奏（内部 autonomy 挡位）
 
 用户在 Plugins → 软件工程工作流 → Configure 里选“确认节奏”；默认 `standard`：
@@ -55,7 +57,7 @@
 
 - 通过 shell 命令间接写文件不会被拦（工具层看不到内容），只能靠技能约束
 - 挡位判定是启发式，会误判；所以每次判定都带理由，可随时 `sdd tier` 人工改判
-- 依赖项目已运行 `openspec init --tools dsh`（技能落在 `.agents/skills/`）与 `codegraph init`（索引落在 `.codegraph/`）
+- 插件自带 codegraph 依赖并自动接好 MCP（`bin/codegraph-mcp.js`）；首次 `sdd status`/`doctor`/`assess`/`lint` 会自动运行 `codegraph init` 建索引，无需手动。项目仍须运行 `openspec init --tools dsh`（技能落在 `.agents/skills/`，也可用 `sdd init target=openspec`）
 
 ## 配置
 

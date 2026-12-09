@@ -6,9 +6,7 @@ import {
   changeDocuments,
   extractReferences,
   hasIndex,
-  verifyDocument,
   verifyDocumentAsync,
-  verifyReference,
   verifyReferenceAsync,
 } from '../lib/provenance.js';
 import { acceptSection, listSections } from '../lib/sections.js';
@@ -42,33 +40,32 @@ try {
   mkdirSync(join(root, 'src'), { recursive: true });
   writeFileSync(join(root, 'src', 'a.js'), 'export function foo() {}\nexport const bar = 1;\n', 'utf8');
 
-  assert.equal(verifyReference(root, 'src/a.js', 'foo', { indexed: false }).status, 'degraded-ok');
-  assert.equal(verifyReference(root, 'src/a.js', 'nope', { indexed: false }).status, 'degraded-missing');
-  assert.equal(verifyReference(root, 'src/missing.js', 'foo', { indexed: false }).status, 'file-missing');
+  assert.equal((await verifyReferenceAsync(root, 'src/a.js', 'foo', { indexed: false })).status, 'degraded-ok');
+  assert.equal((await verifyReferenceAsync(root, 'src/a.js', 'nope', { indexed: false })).status, 'degraded-missing');
+  assert.equal((await verifyReferenceAsync(root, 'src/missing.js', 'foo', { indexed: false })).status, 'file-missing');
 
-  const degraded = verifyDocument(root, '见 `src/a.js#foo`。', { indexed: false });
+  const degraded = await verifyDocumentAsync(root, '见 `src/a.js#foo`。', { indexed: false });
   assert.equal(degraded.checked, 1);
   assert.equal(degraded.failures.length, 0);
   assert.equal(degraded.degraded, true, 'no index means the verdict is degraded');
 
-  const failing = verifyDocument(root, '见 `src/a.js#nope`。', { indexed: false });
+  const failing = await verifyDocumentAsync(root, '见 `src/a.js#nope`。', { indexed: false });
   assert.equal(failing.failures.length, 1);
   assert.match(failing.failures[0].reason, /符号/);
 
   // A directory citation is exact, not degraded: it is a plain existence check.
-  const pathOk = verifyDocument(root, '见 `src/`。', { indexed: false });
+  const pathOk = await verifyDocumentAsync(root, '见 `src/`。', { indexed: false });
   assert.equal(pathOk.failures.length, 0);
   assert.equal(pathOk.degraded, false, 'path citations are exact even without an index');
-  const pathMissing = verifyDocument(root, '见 `nope/missing/`。', { indexed: false });
+  const pathMissing = await verifyDocumentAsync(root, '见 `nope/missing/`。', { indexed: false });
   assert.equal(pathMissing.failures.length, 1);
   assert.match(pathMissing.failures[0].reason, /路径/);
 
   // Prose slashes are not path citations.
   const proseText = '用 `read/write` 或 `TCP/IP` 方式访问。';
   assert.equal(extractReferences(proseText).length, 0, 'prose slashes are ignored');
-  assert.equal(verifyDocument(root, proseText, { indexed: false }).failures.length, 0);
+  assert.equal((await verifyDocumentAsync(root, proseText, { indexed: false })).failures.length, 0);
 
-  // The async lint path has the same verdicts as the sync helpers.
   const asyncDoc = await verifyDocumentAsync(root, '见 `src/a.js#foo`。', { indexed: false });
   assert.equal(asyncDoc.checked, 1);
   assert.equal(asyncDoc.failures.length, 0);
@@ -131,10 +128,13 @@ try {
   // --- graph-backed check when an index exists ---------------------------------
   const indexed = process.argv[3];
   if (indexed && hasIndex(indexed)) {
-    const verdict = verifyReference(indexed, 'math.js', 'mul', { indexed: true });
+    const verdict = await verifyReferenceAsync(indexed, 'math.js', 'mul', { indexed: true });
     assert.equal(verdict.status, 'ok');
     assert.equal(verdict.degraded, false, 'index answers exactly');
-    assert.equal(verifyReference(indexed, 'math.js', 'zzzNope', { indexed: true }).status, 'symbol-missing');
+    assert.equal(
+      (await verifyReferenceAsync(indexed, 'math.js', 'zzzNope', { indexed: true })).status,
+      'symbol-missing',
+    );
     const asyncVerdict = await verifyReferenceAsync(indexed, 'math.js', 'mul', { indexed: true });
     assert.equal(asyncVerdict.status, 'ok', 'the async graph query answers too');
   }

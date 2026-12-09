@@ -18,6 +18,8 @@ codegraph 的工具以 `mcp__codegraph__` 为前缀，通常可用：
 - `files` — 文件结构
 - `status` — 索引是否健康
 
+索引由插件在首次 `sdd status`/`doctor`/`assess`/`lint` 时自动建立；如果 `status` 报缺索引，先补一次 `sdd action=status`。
+
 ## 顺序
 
 1. `explore` 一次，拿到结构

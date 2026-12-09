@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { addDeviation, resolveDeviation } from '../lib/deviations.js';
 import { createSddTool } from '../lib/tool.js';
 import { beginTurn, stateOf } from '../lib/state.js';
 
@@ -121,9 +122,36 @@ try {
       return { ok: true, code: 0, stdout: '', stderr: '' };
     },
   });
+
+  // 未完成的任务清单不能归档。
+  const taskChange = join(root, 'openspec', 'changes', 'demo-tasks');
+  mkdirSync(taskChange, { recursive: true });
+  writeFileSync(join(taskChange, 'tasks.md'), '- [ ] 1.1 写测试\n- [ ] 1.2 实现\n', 'utf8');
+  const callsBeforeTasks = calls.length;
+  const blockedTasks = await toolWithCli.execute({ action: 'archive', name: 'demo-tasks' }, { agent });
+  assert.equal(blockedTasks.ok, false, 'unfinished tasks block archive');
+  assert.match(String(blockedTasks.error), /任务/, 'the error names the unfinished tasks');
+  assert.equal(calls.length, callsBeforeTasks, 'unfinished tasks never reach the CLI');
+
+  // 未解决的 material 偏差不能归档。
+  const material = addDeviation(root, { taskId: 'T1', affects: ['interface'], note: '签名变了' });
+  const callsBeforeDeviation = calls.length;
+  const blockedDeviation = await toolWithCli.execute({ action: 'archive', name: 'demo' }, { agent });
+  assert.equal(blockedDeviation.ok, false, 'a material deviation blocks archive');
+  assert.match(String(blockedDeviation.error), /material/, 'the error names the material deviation');
+  assert.equal(calls.length, callsBeforeDeviation, 'a material deviation never reaches the CLI');
+  resolveDeviation(root, material.id);
+
   const allowed = await toolWithCli.execute({ action: 'archive', name: 'demo' }, { agent });
   assert.equal(allowed.ok, true, 'suggestions do not block archive');
-  assert.deepEqual(calls[0], ['openspec', ['archive', 'demo', '--yes']], 'archive runs the CLI only after the gate');
+  assert.deepEqual(
+    calls,
+    [
+      ['openspec', ['validate', 'demo']],
+      ['openspec', ['archive', 'demo', '--yes']],
+    ],
+    'archive validates, then runs the CLI only after the gate',
+  );
 
   // 损坏的 reviews.json 不能被当作空账本：拒绝写入、拒绝归档、status 报错。
   const reviewsFile = join(root, '.sdd', 'reviews.json');

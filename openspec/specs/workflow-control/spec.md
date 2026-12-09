@@ -6,6 +6,8 @@
 
 ## Requirements
 
+<!-- sdd:section id=1 status=confirmed -->
+
 ### Requirement: 自主挡位配置
 
 插件 MUST 在配置中提供 `autonomy` 字段，取值为 `supervised`（盯紧）、`standard`（标准）、`delegated`（放权），默认 `standard`。旧配置未提供该字段时必须使用默认值；未知取值 MUST 在激活时报告字段错误。
@@ -75,7 +77,7 @@
 
 ### Requirement: 工作流面板
 
-插件 MUST 在右侧栏提供“SDD 工作流”页签，展示当前步骤（阶段）、改动规模（分诊节点）、证据、缺口、下一步、当前 change 的 spec 段与 tasks 进度、未解决偏差，以及待审文档列表。面板底部 MUST 显示当前确认节奏与自动打开状态。
+插件 MUST 在右侧栏提供“SDD 工作流”页签，展示当前步骤（阶段）、改动规模（分诊节点）、证据与缺口（在步骤节点内）、当前 change 的 spec 段与 tasks 进度、未解决偏差，以及待审文档卡片。面板底部 MUST 显示当前确认节奏与自动打开状态。
 
 #### Scenario: 打开面板
 
@@ -89,12 +91,12 @@
 
 ### Requirement: 状态快照
 
-Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.json，包含版本、递增 `revision`、挡位、阶段、证据、缺口、change/任务/偏差摘要与 `review` 请求。写入失败 MUST NOT 影响工具结果。
+Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions/<session>.json`（没有会话 id 时写 `.sdd/state.json`），包含版本、递增 `revision`、挡位、阶段、证据、缺口、change/任务/偏差摘要与 `review` 请求。写入失败 MUST NOT 影响工具结果。
 
 #### Scenario: 状态落盘
 
 - **WHEN** 用户运行 `sdd status` 且快照内容发生变化
-- **THEN** .sdd/state.json 被更新，`revision` 递增，内容与工具结果一致
+- **THEN** `.sdd/sessions/<session>.json` 被更新，`revision` 递增，内容与工具结果一致
 
 #### Scenario: 相同内容不递增
 
@@ -108,7 +110,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 ### Requirement: 自动打开待审文档
 
-`autoOpenReview` 为真时，面板检测到新的 `review` 请求 MUST 用现有文档预览打开对应文档，并按 `(path, revision)` 去重；不得重复打开同一请求，不得打开项目根之外的路径。
+`autoOpenReview` 为真时，面板检测到新的 `review` 请求 MUST 用现有文档预览打开对应文档，并按 `(path, section 或 reason)` 去重；不得重复打开同一请求，不得打开项目根之外的路径。
 
 #### Scenario: 新 spec 待审
 
@@ -117,7 +119,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 #### Scenario: 同一请求不重复
 
-- **WHEN** 面板轮询到相同 `(path, revision)`
+- **WHEN** 面板轮询到相同 `(path, section 或 reason)`
 - **THEN** 不再打开新标签
 
 #### Scenario: 关闭自动打开
@@ -131,7 +133,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 右上角 MUST NOT 重复展示改动规模、当前阶段或放权程度，只保留标题。当前阶段 MUST 由步骤节点的 current 状态表达；改动规模 MUST 显示在“分诊”节点的细节里；放权程度 MUST 只在设置页展示，并以“确认节奏”命名（步步确认/关键点确认/少打断）。
 
-无进行中的 change 且无 spec 段时，面板 MUST 显示“分诊/等待分诊”的空闲态，MUST NOT 展示六步流程或上一轮的验证/归档提示。待审文档卡片和手动/自动打开 MUST 保留。
+无进行中的 change 且无 spec 段时（任何挡位，包括 S），面板 MUST 显示“分诊/等待分诊”的空闲态，MUST NOT 展示六步流程或上一轮的验证/归档提示。待审文档卡片和手动/自动打开 MUST 保留。
 
 #### Scenario: 无进行中的 change
 
@@ -180,13 +182,15 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 #### Scenario: S 挡跳过规格与任务
 
-- **WHEN** 快照挡位为 S
+- **WHEN** 快照挡位为 S 且存在进行中的 change 或 spec 段
 - **THEN** “规格”“任务”为 skipped，“实现”为 current
 
 #### Scenario: 待审卡片保留
 
 - **WHEN** 快照有 `review`
 - **THEN** 节点下方仍显示待审文档和“打开”按钮
+
+<!-- sdd:section id=3 status=confirmed -->
 
 ### Requirement: 审查材料生成
 
@@ -212,7 +216,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 - **WHEN** prepare 成功
 - **THEN** rubric 含可删项、未复用、过度工程三项，且永不砍的四项标记为 blocker
 
-<!-- sdd:section id=2 status=confirmed -->
+<!-- sdd:section id=4 status=confirmed -->
 
 ### Requirement: 审查结论与归档门禁
 
@@ -238,7 +242,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 - **WHEN** 只有未解决 suggestion
 - **THEN** archive 仍可执行，status 单独显示 suggestion 数
 
-<!-- sdd:section id=3 status=confirmed -->
+<!-- sdd:section id=5 status=confirmed -->
 
 ### Requirement: 知识库与检索
 
@@ -264,7 +268,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 - **WHEN** add 没有 triggers
 - **THEN** 返回 ok=false，且不写文件
 
-<!-- sdd:section id=4 status=confirmed -->
+<!-- sdd:section id=6 status=confirmed -->
 
 ### Requirement: 度量
 
@@ -290,6 +294,8 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 - **WHEN** 门禁事件 4 条、其中 1 条命中
 - **THEN** gateHitRate = 0.25
 
+<!-- sdd:section id=7 status=confirmed -->
+
 ### Requirement: 面板证据跨回合保留
 
 面板读取的状态快照 MUST 在当前 change 的实现阶段结束后继续显示该 change 最近一次记录的红/绿/人工证据与缺口。本回合没有新证据且 change 未变时，快照 MUST 沿用上一份快照的 evidence 与 missing，MUST NOT 归零。change 切换或归档后 MUST 不再沿用；本回合记录了新证据时 MUST 使用本回合的值。
@@ -308,6 +314,8 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 - **WHEN** 同一 change 的当前回合记录 evidence 为红 1/绿 0
 - **THEN** 快照使用红 1/绿 0，不沿用上一份的旧值
+
+<!-- sdd:section id=8 status=confirmed -->
 
 ### Requirement: 面板只显示用户可读的状态
 
@@ -332,6 +340,8 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 .sdd/state.jso
 
 - **WHEN** 右侧栏渲染 guide 入口
 - **THEN** 只显示标题与图标，不显示说明副标题
+
+<!-- sdd:section id=9 status=confirmed -->
 
 ### Requirement: 面板不显示已归档的 change
 
