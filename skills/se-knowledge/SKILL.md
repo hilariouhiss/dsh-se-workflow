@@ -10,13 +10,13 @@ whenToUse: 遇到报错、返工或流程坑，或准备把经验写进知识库
 
 ## 检索
 
-1. 先用 `sdd action=knowledge sub=search query="<报错或路径>"`；
+1. 先用 `se action=knowledge sub=search query="<报错或路径>"`；
 2. 只拿摘要与路径；需要细节再读那个文件，不要把整个目录读进上下文；
 3. 无命中返回空数组，不是错误。
 
 ## 落盘
 
-- 用 `sdd action=knowledge sub=add title="..." triggers=[...] text="..."`；
+- 用 `se action=knowledge sub=add title="..." triggers=[...] text="..."`；
 - 正文三段：症状 / 根因 / 正确做法；
 - triggers 至少一条，路径用 `path:` 前缀；
 - 来源：偏差账本、review blocker、debug 结论。

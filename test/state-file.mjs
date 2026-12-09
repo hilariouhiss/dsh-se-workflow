@@ -201,7 +201,7 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   rmSync(root, { recursive: true, force: true });
 }
 
-// 7) sdd 工具每次动作写快照；写盘失败时结果仍成功并带 snapshotError。
+// 7) se 工具每次动作写快照；写盘失败时结果仍成功并带 snapshotError。
 {
   const root = project();
   const agent = { id: 'snapshot-agent' };

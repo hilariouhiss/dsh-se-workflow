@@ -1,6 +1,6 @@
 ---
 name: se-impact
-description: 用 codegraph 做影响面分析，并把结论回报给 sdd。改代码或评估需求规模前用它。
+description: 用 codegraph 做影响面分析，并把结论回报给 se。改代码或评估需求规模前用它。
 whenToUse: 需要知道一处改动会波及哪些文件/符号；或要判断需求实际规模时。
 ---
 
@@ -18,7 +18,7 @@ codegraph 的工具以 `mcp__codegraph__` 为前缀，通常可用：
 - `files` — 文件结构
 - `status` — 索引是否健康
 
-索引由插件在首次 `sdd status`/`doctor`/`assess`/`lint` 时自动建立；如果 `status` 报缺索引，先补一次 `sdd action=status`。
+索引由插件在首次 `se status`/`doctor`/`assess`/`lint` 时自动建立；如果 `status` 报缺索引，先补一次 `se action=status`。
 
 ## 顺序
 
@@ -33,7 +33,7 @@ codegraph 的工具以 `mcp__codegraph__` 为前缀，通常可用：
 分析完立刻调：
 
 ```
-sdd action=assess files=[<会改到的相对路径>] symbols=[<符号>] publicApi=<true|false> migration=<true|false>
+se action=assess files=[<会改到的相对路径>] symbols=[<符号>] publicApi=<true|false> migration=<true|false>
 ```
 
 - `files` 只列**你确认要改**的，不列"可能相关"的

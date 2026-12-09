@@ -3,7 +3,7 @@
  *
  * This exercises the installed code path without the Host process: listeners,
  * tool registration, skill registration, prompt section, triage, the gate, and
- * `sdd doctor` against a real project that has openspec and a codegraph index.
+ * `se doctor` against a real project that has openspec and a codegraph index.
  */
 
 import assert from 'node:assert/strict';
@@ -70,7 +70,7 @@ apply(ctx, { enforce: 'warn' });
 
 // --- registrations -----------------------------------------------------------
 assert.equal(registeredTools.length, 1, 'one tool registered');
-assert.equal(registeredTools[0].name, 'sdd');
+assert.equal(registeredTools[0].name, 'se');
 assert.ok(registeredSkills.length >= 7, `at least seven skills, got ${registeredSkills.length}`);
 {
   const names = registeredSkills.map((skill) => skill.name).sort();

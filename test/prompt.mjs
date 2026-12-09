@@ -1,7 +1,7 @@
 /**
  * The system-prompt section must read the live autonomy, not a snapshot taken
  * at activation. The plugin's own config page marks autonomy volatile, so
- * `sdd status` and the prompt must agree after a change.
+ * `se status` and the prompt must agree after a change.
  */
 
 import assert from 'node:assert/strict';
@@ -48,6 +48,8 @@ apply(ctx, rawConfig);
 assert.equal(sections.length, 1, 'one prompt section');
 assert.equal(typeof sections[0].text, 'function', 'section text is evaluated live');
 assert.match(sections[0].text(), /标准（standard）/, 'initial live autonomy');
+assert.match(sections[0].text(), /se status/, 'prompt names the renamed command');
+assert.doesNotMatch(sections[0].text(), /\bsdd\b/, 'prompt has no old command name');
 live = 'delegated';
 assert.match(sections[0].text(), /放权（delegated）/, 'updated live autonomy');
 

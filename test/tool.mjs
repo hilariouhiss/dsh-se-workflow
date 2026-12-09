@@ -1,4 +1,4 @@
-/** Functional test of the sdd tool against a scratch project. */
+/** Functional test of the se tool against a scratch project. */
 import assert from 'node:assert/strict';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ const externalRoot = process.argv[2];
 const ROOT = externalRoot ?? (await makeScratch('se-tool-'));
 if (!externalRoot) process.on('exit', () => rmSync(ROOT, { recursive: true, force: true }));
 
-const ctx = { tools: { getAll: () => [{ name: 'mcp__codegraph__explore' }, { name: 'sdd' }] } };
+const ctx = { tools: { getAll: () => [{ name: 'mcp__codegraph__explore' }, { name: 'se' }] } };
 const config = {
   enforce: 'warn',
   tiers: { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 },

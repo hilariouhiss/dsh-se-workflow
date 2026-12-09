@@ -2,7 +2,7 @@
  * Root resolution: the live working directory must win over the Session's
  * original cwd, because `working_directory` changes a separate projection.
  *
- * Regression: `sdd doctor` reported the workspace it was launched from
+ * Regression: `se doctor` reported the workspace it was launched from
  * (default-workspace) while the agent worked in E:\ordo.
  */
 

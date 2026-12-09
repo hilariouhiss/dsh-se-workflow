@@ -165,7 +165,8 @@ assert.equal(dictionary.confirmPace, '确认节奏', '设置页用确认节奏')
 assert.equal(dictionary.supervised, '步步确认');
 assert.equal(dictionary.standard, '关键点确认');
 assert.equal(dictionary.delegated, '少打断');
-assert.equal(dictionary.idleHint, '没有进行中的 change', '空闲提示不再带 sdd 指令');
+assert.equal(dictionary.panelTitle, '软件工程工作流', '面板和插件同名');
+assert.equal(dictionary.idleHint, '没有进行中的 change', '空闲提示不再带 se 指令');
 assert.equal(dictionary.next, undefined, '不再有模型下一步标签');
 assert.equal(typeof config.component, 'function');
 
@@ -268,7 +269,7 @@ const iconText = JSON.stringify(guideEntry.icon({ size: 22, className: 'se-icon'
 assert.match(iconText, /var\(--dsw-alias-|currentColor/, '图标使用主题 token');
 assert.doesNotMatch(iconText, /#1f2a44/, '图标不再写死暗色方块');
 const shortcut = shortcuts.find((entry) => entry.id === 'se-workflow.open');
-assert.ok(shortcut, '注册 SDD 快捷键');
+assert.ok(shortcut, '注册软件工程工作流快捷键');
 assert.deepEqual(shortcut.defaults['web:windows'], { code: 'KeyS', modifiers: ['control', 'alt'] });
 const handled = shortcut.resolve({ target: {} });
 assert.equal(handled.status, 'handled');
@@ -276,6 +277,22 @@ handled.run();
 assert.deepEqual(panelOpened, [{ kind: 'se-workflow', target: commandTarget }]);
 ctx.sidebarRight.commandTarget = () => undefined;
 assert.equal(shortcut.resolve({ target: {} }).status, 'blocked', '没有会话时阻止');
+
+// --- tab title: icon precedes the label, like native tab types ----------------
+const title = registrations.find(
+  (entry) =>
+    entry.options.name === 'sidebar.right.pane.tab.title' &&
+    entry.options.key === module.__test.PANEL_ID,
+);
+assert.ok(title, '注册侧栏标签页标题');
+const titleTree = title.component({
+  useTabInfo: () => ({ tab: { title: '软件工程工作流' } }),
+  t: (key) => (key === 'panelTitle' ? '软件工程工作流' : key),
+});
+assert.equal(Array.isArray(titleTree), true, '标签页标题由图标和文字组成');
+assert.equal(titleTree[0].type, guideEntry.icon, '标签页标题复用同一个主题图标');
+assert.equal(titleTree[0].props.size, 16, '标题图标使用原生的 16px');
+assert.equal(titleTree[1], '软件工程工作流', '标签页标题跟面板同名');
 
 // --- workflow panel type, body, and data read --------------------------------
 assert.ok(module.__test, '提供测试用纯函数');
@@ -485,7 +502,7 @@ const idleState = {
   sections: { drafts: [], confirmed: [] },
   stage: 'verify',
   evidence: { red: 1, green: 1, manual: 0 },
-  next: '跑完整测试 + sdd validate，确认影响面与 diff 一致，再 sdd archive。',
+  next: '跑完整测试 + se validate，确认影响面与 diff 一致，再 se archive。',
 };
 const idleModel = module.__test.deriveSteps(idleState);
 assert.equal(idleModel.idle, true, '无进行中 change 的时间闲态');

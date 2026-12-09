@@ -15,7 +15,7 @@
 #### Scenario: 默认挡位
 
 - **WHEN** 行配置没有 `autonomy`
-- **THEN** 插件按 `standard` 工作，并在 `sdd status` 中显示该挡位
+- **THEN** 插件按 `standard` 工作，并在 `se status` 中显示该挡位
 
 #### Scenario: 非法挡位
 
@@ -43,20 +43,20 @@
 
 ### Requirement: 状态报告挡位与下一步
 
-`sdd status` MUST 在返回值与文本中给出当前 `autonomy`、该挡位的停点摘要和下一步；`tier`、`evidence`、`section` 等动作的文本 MUST 与挡位一致，不得固定写“每段停下确认”。
+`se status` MUST 在返回值与文本中给出当前 `autonomy`、该挡位的停点摘要和下一步；`tier`、`evidence`、`section` 等动作的文本 MUST 与挡位一致，不得固定写“每段停下确认”。
 
 #### Scenario: 状态带挡位
 
-- **WHEN** 用户运行 `sdd status`
+- **WHEN** 用户运行 `se status`
 - **THEN** 输出包含 `autonomy` 与停点摘要，且下一步与挡位一致
 
 ### Requirement: 技能按挡位执行
 
-`se-rules`、`se-spec`、`se-tdd` 技能 MUST 以 `sdd status` 的挡位为准决定停点，不得硬编码某一种停点。
+`se-rules`、`se-spec`、`se-tdd` 技能 MUST 以 `se status` 的挡位为准决定停点，不得硬编码某一种停点。
 
 #### Scenario: 换挡位生效
 
-- **WHEN** 用户把挡位从 `standard` 改为 `delegated` 后运行 `sdd status`
+- **WHEN** 用户把挡位从 `standard` 改为 `delegated` 后运行 `se status`
 - **THEN** 技能说明与 `status` 的停点都按 `delegated` 执行
 
 <!-- sdd:section id=2 status=confirmed -->
@@ -68,7 +68,7 @@
 #### Scenario: 保存挡位
 
 - **WHEN** 用户在配置页选择“少打断”并保存
-- **THEN** `sdd status` 的 `autonomy` 变为 `delegated`
+- **THEN** `se status` 的 `autonomy` 变为 `delegated`
 
 #### Scenario: 保存被拒
 
@@ -77,11 +77,11 @@
 
 ### Requirement: 工作流面板
 
-插件 MUST 在右侧栏提供“SDD 工作流”页签，展示当前步骤（阶段）、改动规模（分诊节点）、证据与缺口（在步骤节点内）、当前 change 的 spec 段与 tasks 进度、未解决偏差，以及待审文档卡片。面板底部 MUST 显示当前确认节奏与自动打开状态。
+插件 MUST 在右侧栏提供“软件工程工作流”页签，展示当前步骤（阶段）、改动规模（分诊节点）、证据与缺口（在步骤节点内）、当前 change 的 spec 段与 tasks 进度、未解决偏差，以及待审文档卡片。面板底部 MUST 显示当前确认节奏与自动打开状态。
 
 #### Scenario: 打开面板
 
-- **WHEN** 用户从右侧栏入口打开“SDD 工作流”
+- **WHEN** 用户从右侧栏入口打开“软件工程工作流”
 - **THEN** 面板显示当前会话或项目的状态与待审文档
 
 #### Scenario: 底部显示确认节奏
@@ -91,22 +91,22 @@
 
 ### Requirement: 状态快照
 
-Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions/<session>.json`（没有会话 id 时写 `.sdd/state.json`），包含版本、递增 `revision`、挡位、阶段、证据、缺口、change/任务/偏差摘要与 `review` 请求。写入失败 MUST NOT 影响工具结果。
+Host MUST 在每次 `se` 动作后把状态原子写入项目根 `.sdd/sessions/<session>.json`（没有会话 id 时写 `.sdd/state.json`），包含版本、递增 `revision`、挡位、阶段、证据、缺口、change/任务/偏差摘要与 `review` 请求。写入失败 MUST NOT 影响工具结果。
 
 #### Scenario: 状态落盘
 
-- **WHEN** 用户运行 `sdd status` 且快照内容发生变化
+- **WHEN** 用户运行 `se status` 且快照内容发生变化
 - **THEN** `.sdd/sessions/<session>.json` 被更新，`revision` 递增，内容与工具结果一致
 
 #### Scenario: 相同内容不递增
 
-- **WHEN** 连续运行 `sdd status` 且快照内容没有变化
+- **WHEN** 连续运行 `se status` 且快照内容没有变化
 - **THEN** `revision` 保持不变，避免面板轮询时重复打开同一份待审文档
 
 #### Scenario: 写盘失败
 
 - **WHEN** .sdd/state.json 无法写入
-- **THEN** `sdd status` 仍正常返回，并在结果中提示快照写入失败
+- **THEN** `se status` 仍正常返回，并在结果中提示快照写入失败
 
 ### Requirement: 自动打开待审文档
 
@@ -194,7 +194,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 
 ### Requirement: 审查材料生成
 
-`sdd action=review sub=prepare` MUST 生成规格符合性 checklist 与质量 rubric 两份材料。checklist MUST 包含且仅包含已确认段的 requirement/scenario，每条带 `S<段号>-R<n>` 或 `S<段号>-S<n>` 的稳定 id。质量 rubric MUST 含“可删项 / 未复用 / 过度工程”三项检查，并把信任边界校验、防数据丢失的错误处理、安全、可访问性固定为 blocker。该动作 MUST NOT 派发子代理。
+`se action=review sub=prepare` MUST 生成规格符合性 checklist 与质量 rubric 两份材料。checklist MUST 包含且仅包含已确认段的 requirement/scenario，每条带 `S<段号>-R<n>` 或 `S<段号>-S<n>` 的稳定 id。质量 rubric MUST 含“可删项 / 未复用 / 过度工程”三项检查，并把信任边界校验、防数据丢失的错误处理、安全、可访问性固定为 blocker。该动作 MUST NOT 派发子代理。
 
 #### Scenario: 已确认段生成 checklist
 
@@ -220,7 +220,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 
 ### Requirement: 审查结论与归档门禁
 
-`sdd action=review sub=record` MUST 把 blocker 或 suggestion 追加到项目根 .sdd/reviews.json，返回稳定 id 并保持 open 状态；`sdd action=review sub=resolve` MUST 按 id 关闭条目。`sdd status` MUST 显示未解决 blocker 与 suggestion 数量。存在未解决 blocker 时，`sdd action=archive` MUST 返回 ok=false 并列出 blocker id，且 MUST NOT 调用 openspec archive。
+`se action=review sub=record` MUST 把 blocker 或 suggestion 追加到项目根 .sdd/reviews.json，返回稳定 id 并保持 open 状态；`se action=review sub=resolve` MUST 按 id 关闭条目。`se status` MUST 显示未解决 blocker 与 suggestion 数量。存在未解决 blocker 时，`se action=archive` MUST 返回 ok=false 并列出 blocker id，且 MUST NOT 调用 openspec archive。
 
 #### Scenario: 记录 blocker
 
@@ -246,7 +246,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 
 ### Requirement: 知识库与检索
 
-`sdd action=knowledge` MUST 支持 search / add / list，读写项目根 .sdd/knowledge/ 下的 markdown 文件。条目 MUST 用 frontmatter 的 triggers 声明路径 glob 或关键词。search MUST 只返回 id、path、triggers 与 summary，MUST NOT 返回正文；无命中 MUST 返回空数组且 ok=true。add MUST 拒绝缺 triggers 或正文的条目，并以原子写落盘。
+`se action=knowledge` MUST 支持 search / add / list，读写项目根 .sdd/knowledge/ 下的 markdown 文件。条目 MUST 用 frontmatter 的 triggers 声明路径 glob 或关键词。search MUST 只返回 id、path、triggers 与 summary，MUST NOT 返回正文；无命中 MUST 返回空数组且 ok=true。add MUST 拒绝缺 triggers 或正文的条目，并以原子写落盘。
 
 #### Scenario: 命中只回摘要
 
@@ -272,7 +272,7 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 
 ### Requirement: 度量
 
-`sdd action=metrics` MUST 从偏差账本、审查记录与门禁事件计算任务重开率、spec 偏差率、未解决 blocker 数、门禁命中率，并把公式随结果返回。无记录时 MUST 返回零值而不是错误。门禁 MUST 为每次源码写入记录一条判定事件（命中或放行），供命中率使用。
+`se action=metrics` MUST 从偏差账本、审查记录与门禁事件计算任务重开率、spec 偏差率、未解决 blocker 数、门禁命中率，并把公式随结果返回。无记录时 MUST 返回零值而不是错误。门禁 MUST 为每次源码写入记录一条判定事件（命中或放行），供命中率使用。
 
 #### Scenario: 空状态返回零值
 
@@ -319,17 +319,17 @@ Host MUST 在每次 `sdd` 动作后把状态原子写入项目根 `.sdd/sessions
 
 ### Requirement: 面板只显示用户可读的状态
 
-工作流面板 MUST NOT 展示模型内部指令（如 sdd 动作或 next 文本）。空闲态 MUST 只显示一句“没有进行中的 change”，该提示 MUST NOT 包含 sdd 命令，MUST NOT 在其它位置重复。设置页与侧栏入口 MUST 用标题、选项和控件自解释，MUST NOT 用说明段落复述标题。侧栏入口 MUST 提供一行说明它打开什么，并显示已注册的快捷键；图标 MUST 使用主题 token，随明暗主题变化。
+工作流面板 MUST NOT 展示模型内部指令（如 se 动作或 next 文本）。空闲态 MUST 只显示一句“没有进行中的 change”，该提示 MUST NOT 包含 se 命令，MUST NOT 在其它位置重复。设置页与侧栏入口 MUST 用标题、选项和控件自解释，MUST NOT 用说明段落复述标题。侧栏入口 MUST 提供一行说明它打开什么，并显示已注册的快捷键；图标 MUST 使用主题 token，随明暗主题变化。
 
 #### Scenario: 活跃面板不显示模型指令
 
-- **WHEN** 快照的 next 为“跑完整测试 + sdd validate…”且 change 进行中
+- **WHEN** 快照的 next 为“跑完整测试 + se validate…”且 change 进行中
 - **THEN** 面板不出现该文本，也不出现“下一步”标签
 
 #### Scenario: 空闲态只有一句状态
 
 - **WHEN** 没有进行中的 change
-- **THEN** 面板显示“没有进行中的 change”，不包含 sdd status，且该提示只出现一次
+- **THEN** 面板显示“没有进行中的 change”，不包含 se status，且该提示只出现一次
 
 #### Scenario: 设置页靠标签自解释
 

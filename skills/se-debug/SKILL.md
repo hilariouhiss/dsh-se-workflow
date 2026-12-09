@@ -31,4 +31,4 @@ whenToUse: 出现意外失败、或连续两次修复都没解决问题时。
 
 ## 收尾
 
-`sdd action=evidence evidenceKind=test command="<复现命令>" ok=true`，并在回复里写清根因那一句话。
+`se action=evidence evidenceKind=test command="<复现命令>" ok=true`，并在回复里写清根因那一句话。

@@ -2,7 +2,7 @@
  * Client half of the software-engineering workflow bundle.
  *
  * T5 registered the Web module; T6 added the Plugins config page. T7 adds the
- * "SDD 工作流" right-sidebar page: it reads `.sdd/state.json` through the
+ * "软件工程工作流" right-sidebar page: it reads `.sdd/state.json` through the
  * workspace-files Remote and polls while mounted. T8 adds auto-open for review
  * documents.
  *
@@ -40,7 +40,7 @@ window.__ModuleLoader__.load({
         rejected: '宿主拒绝写入（可能被更高层配置覆盖）',
         readonly: '当前宿主未提供可写的配置表单',
         readonlyHint: '可以修改 profile 的 cordis.patch.yml 中 se-workflow 行的 config。',
-        panelTitle: 'SDD 工作流',
+        panelTitle: '软件工程工作流',
         panelDescription: '查看挡位、规格与验证进度',
         shortcutNoSession: '先打开一个会话',
         panelLoading: '正在读取工作流状态…',
@@ -106,7 +106,7 @@ window.__ModuleLoader__.load({
         rejected: 'The host rejected the write (a higher layer may override it)',
         readonly: 'This host provides no writable configuration form',
         readonlyHint: 'Edit the se-workflow row config in the profile cordis.patch.yml.',
-        panelTitle: 'SDD workflow',
+        panelTitle: 'Software engineering workflow',
         panelDescription: 'Tier, spec, and verification progress',
         shortcutNoSession: 'Open a session first',
         panelLoading: 'Reading workflow state…',
@@ -788,6 +788,16 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /**
+     * Sidebar tab title: the same theme icon at the native title size, before
+     * the live panel title.
+     * @param {{ t: (key: string) => string }} props - locale lookup.
+     * @returns {Array<object | string>} icon and label
+     */
+    function WorkflowTitle({ t }) {
+      return [h(WorkflowIcon, { key: 'icon', size: 16 }), t('panelTitle')];
+    }
+
     function panelBadge(text, tone) {
       return h('span', { className: 'se-workflow-badge', 'data-tone': tone }, text);
     }
@@ -1088,7 +1098,7 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Empty state shown before the first sdd action writes a snapshot.
+     * Empty state shown before the first se action writes a snapshot.
      * @returns {object} idle snapshot
      */
     function idleSnapshot() {
@@ -1224,7 +1234,7 @@ window.__ModuleLoader__.load({
             ctx.shortcuts.register({
               id: 'se-workflow.open',
               label: () => t('panelTitle'),
-              aliases: ['sdd workflow', 'software engineering workflow'],
+              aliases: ['se workflow', 'software engineering workflow'],
               defaults: {
                 'desktop:macos': { code: 'KeyS', modifiers: ['meta', 'alt'] },
                 'desktop:windows': { code: 'KeyS', modifiers: ['control', 'alt'] },
@@ -1357,6 +1367,20 @@ window.__ModuleLoader__.load({
               ),
             ),
           'se-workflow: workflow panel body',
+        );
+        ctx.effect(
+          () =>
+            ctx.slots.inject('sidebar.right.pane.tab.title', () =>
+              ctx.slots.register(
+                {
+                  name: 'sidebar.right.pane.tab.title',
+                  key: PANEL_ID,
+                  locale: 'seWorkflow',
+                },
+                WorkflowTitle,
+              ),
+            ),
+          'se-workflow: workflow tab title',
         );
         ctx.effect(
           () =>

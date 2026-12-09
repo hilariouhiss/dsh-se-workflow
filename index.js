@@ -2,7 +2,7 @@
  * Host half of the software-engineering workflow bundle.
  *
  * It contributes three things and nothing else:
- *   - the `sdd` tool: tier, staged judgments, evidence, openspec actions
+ *   - the `se` tool: tier, staged judgments, evidence, openspec actions
  *   - a per-turn observer that classifies the newest requirement
  *   - one constant prompt section stating the non-negotiable contract
  *
@@ -79,11 +79,11 @@ const DEFAULTS = {
 };
 
 const PROMPT = [
-  '改动前先判挡位（sdd status），再动手：',
-  '1. 小修可直接改，但必须 sdd evidence 留下验证证据。',
+  '改动前先判挡位（se status），再动手：',
+  '1. 小修可直接改，但必须 se evidence 留下验证证据。',
   '2. 中/大：先有已确认的 spec 段，再写实现。',
   '3. 任何挡位：先有会失败的测试，再写实现。',
-  '4. 事实与 spec 不符：先记 sdd deviation，material 的必须先改 spec 再改代码。',
+  '4. 事实与 spec 不符：先记 se deviation，material 的必须先改 spec 再改代码。',
   '5. 先过 Ponytail 阶梯（要不要做），再做 spec；决定要做就不许省红-绿。',
   '6. 需要用户确认/选择时用结构化提问弹窗，不要把确认埋在正文里。',
   '细则见 se-rules 技能。',
@@ -200,7 +200,7 @@ export function apply(ctx, rawConfig) {
       }),
     );
   } catch (error) {
-    ctx.logger?.error?.('se-workflow: sdd tool registration failed', error);
+    ctx.logger?.error?.('se-workflow: se tool registration failed', error);
   }
 
   try {

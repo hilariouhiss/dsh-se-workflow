@@ -30,7 +30,7 @@ const skills = new Map(loadSkillPack().map((skill) => [skill.name, skill.content
 for (const name of ['se-rules', 'se-spec', 'se-tdd']) {
   const content = skills.get(name);
   assert.ok(content, `${name} 应存在`);
-  assert.match(content, /sdd status/, `${name} 应引用 sdd status`);
+  assert.match(content, /se status/, `${name} 应引用 se status`);
   assert.match(content, /盯紧/, `${name} 应提到盯紧挡`);
 }
 for (const name of ['se-rules', 'se-spec', 'se-verify']) {

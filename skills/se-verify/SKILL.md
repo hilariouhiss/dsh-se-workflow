@@ -10,15 +10,15 @@ whenToUse: 准备回复"已完成/已修复/可以了"，或准备 archive chang
 
 1. **测试真的绿了**：跑完整测试命令，贴出结果。不是"我改的那部分应该没问题"。
 2. **红过**：本轮确实出现过失败测试。如果一次都没红过，说明你没验证问题真的存在。
-3. **影响面复核**：`sdd action=assess` 里的文件，与实际 diff 是否一致？多出来的要能解释。
-4. **规格对上**：`sdd action=validate` 通过；change 的 `tasks.md` 全部勾掉。
-5. **欠票清零**：`sdd status` 里若有 quick/hotfix 欠票，要么补 change，要么明确告诉用户这笔债还在。
+3. **影响面复核**：`se action=assess` 里的文件，与实际 diff 是否一致？多出来的要能解释。
+4. **规格对上**：`se action=validate` 通过；change 的 `tasks.md` 全部勾掉。
+5. **欠票清零**：`se status` 里若有 quick/hotfix 欠票，要么补 change，要么明确告诉用户这笔债还在。
 6. **没有遗留物**：调试用的 console/print/临时文件已删。
 7. **确认走弹窗**：需要用户确认/选择的事项用结构化提问弹窗，不埋在正文里。
 
 ## 归档
 
-只有 1–7 全过才 `sdd action=archive name=<change>`。
+只有 1–7 全过才 `se action=archive name=<change>`。
 归档前把 spec 的变化合并回 `openspec/specs/`——归档不是移文件，是让真相更新。
 
 ## 报告怎么写

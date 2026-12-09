@@ -61,7 +61,7 @@ try {
     'sanitized task id remains parseable',
   );
 
-  // The ledger reaches the model through `sdd status`, not only through files.
+  // The ledger reaches the model through `se status`, not only through files.
   const tool = createSddTool({
     ctx: { tools: { definitions: () => [] } },
     config: {

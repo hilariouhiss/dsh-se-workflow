@@ -5,7 +5,7 @@
   "scripts": { "test": "node test/run.mjs" },
   "engines": { "dsh": "^0.2.2-rc.5 || ^0.2.3-alpha.4" },
   "type": "module",
-  "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered SDD/TDD flow over openspec and codegraph.",
+  "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered spec-driven/TDD flow over openspec and codegraph.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -41,7 +41,6 @@
     "@dietrichgebert/ponytail": "^5.3.3"
   }
 }
-
 
 
 

@@ -1,5 +1,5 @@
 /**
- * Documentation and skill text must stay in sync with the installed `sdd`
+ * Documentation and skill text must stay in sync with the installed `se`
  * tool, and the user-facing detail page must match the five doctor checks.
  */
 

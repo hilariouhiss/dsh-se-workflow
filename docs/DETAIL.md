@@ -15,26 +15,26 @@
 **判据是三个阶段的并集，只升不降**：
 
 1. 需求文本（收到消息时）
-2. codegraph 影响面（探查后，`sdd assess`）
+2. codegraph 影响面（探查后，`se assess`）
 3. 实际改动面（每次写文件时累计）
 
 所以"用户说小、其实是大事"会在探查阶段被顶上去，而不是等做完才发现。
 
 ## 三个命令
 
-- `sdd status` — 当前挡位、阶段、证据、缺口、下一步
-- `sdd doctor` — 环境五项：openspec CLI、项目是否初始化、codegraph 索引、MCP 是否接通、codegraph CLI；每项缺失给一条可复制命令
-- `sdd assess` — 回报影响面，挡位据此复判
+- `se status` — 当前挡位、阶段、证据、缺口、下一步
+- `se doctor` — 环境五项：openspec CLI、项目是否初始化、codegraph 索引、MCP 是否接通、codegraph CLI；每项缺失给一条可复制命令
+- `se assess` — 回报影响面，挡位据此复判
 
 ## 门禁
 
 默认 `warn`：写实现代码时，若本轮没有失败测试、也没有小修/热修通行证，结果里会多一行提示，**不阻塞**。
 
-`strict` 模式改为拒绝，并给出三条出路：补测试 / `sdd pass kind=quick` / `sdd pass kind=hotfix`。
+`strict` 模式改为拒绝，并给出三条出路：补测试 / `se pass kind=quick` / `se pass kind=hotfix`。
 
 **永远不拦**测试文件、文档、配置、`openspec/**`——写这些本来就是流程的一部分。
 
-归档前 `sdd archive` 会先跑 `openspec validate`，并拒绝未解决 blocker、material 偏差、未勾完的 tasks。
+归档前 `se archive` 会先跑 `openspec validate`，并拒绝未解决 blocker、material 偏差、未勾完的 tasks。
 
 ## 确认节奏（内部 autonomy 挡位）
 
@@ -49,15 +49,15 @@
 ## 设置与面板
 
 - **配置页**：Plugins → 软件工程工作流 → Configure，可改“确认节奏”与“自动打开待审文档”；配置字段仍是 `autonomy`。确认节奏用三张选项卡片（步步确认/关键点确认/少打断，带停点说明），自动打开用开关，保存是主按钮；都是 DSH token 风格。
-- **工作流面板**：右侧栏 + 的 guide 入口「SDD 工作流」显示一行说明和 Ctrl+Alt+S 快捷键，图标使用 DSH 主题 token、随明暗主题变化。右上角只保留标题，不重复显示状态；有进行中的 change 或 spec 段时显示六步纵向节点（分诊 → 规格 → 任务 → 实现 → 验证 → 归档），当前步高亮，改动规模显示在“分诊”节点，细节嵌在节点里，S 挡跳过规格与任务；**没有进行中的 change 时只显示一个“分诊/等待分诊”节点，不进入六步流程，也不显示上一轮的验证/归档提示**；底部固定显示“确认节奏”和“自动打开待审文档”两项状态；待审卡片与自动打开保留。
-- **状态快照**：`sdd` 每次动作后写 `.sdd/sessions/<session>.json`（自忽略）；面板读当前会话的快照，`revision` 只在内容变化时递增。
-- **自动打开**：`autoOpenReview` 为真且 SDD 工作流面板已打开时，检测到新的待审项会用文档预览打开对应 spec/tasks，按 review 身份（path + section/reason）去重。
+- **工作流面板**：右侧栏 + 的 guide 入口「软件工程工作流」显示一行说明和 Ctrl+Alt+S 快捷键，图标使用 DSH 主题 token、随明暗主题变化；标签页标题复用同一图标（16px，原生标签尺寸）。右上角只保留标题，不重复显示状态；有进行中的 change 或 spec 段时显示六步纵向节点（分诊 → 规格 → 任务 → 实现 → 验证 → 归档），当前步高亮，改动规模显示在“分诊”节点，细节嵌在节点里，S 挡跳过规格与任务；**没有进行中的 change 时只显示一个“分诊/等待分诊”节点，不进入六步流程，也不显示上一轮的验证/归档提示**；底部固定显示“确认节奏”和“自动打开待审文档”两项状态；待审卡片与自动打开保留。
+- **状态快照**：`se` 每次动作后写 `.sdd/sessions/<session>.json`（自忽略）；面板读当前会话的快照，`revision` 只在内容变化时递增。
+- **自动打开**：`autoOpenReview` 为真且软件工程工作流面板已打开时，检测到新的待审项会用文档预览打开对应 spec/tasks，按 review 身份（path + section/reason）去重。
 
 ## 已知边界
 
 - 通过 shell 命令间接写文件不会被拦（工具层看不到内容），只能靠技能约束
-- 挡位判定是启发式，会误判；所以每次判定都带理由，可随时 `sdd tier` 人工改判
-- 插件自带 codegraph 依赖并自动接好 MCP（`bin/codegraph-mcp.js`）；首次 `sdd status`/`doctor`/`assess`/`lint` 会自动运行 `codegraph init` 建索引，无需手动。项目仍须运行 `openspec init --tools dsh`（技能落在 `.agents/skills/`，也可用 `sdd init target=openspec`）
+- 挡位判定是启发式，会误判；所以每次判定都带理由，可随时 `se tier` 人工改判
+- 插件自带 codegraph 依赖并自动接好 MCP（`bin/codegraph-mcp.js`）；首次 `se status`/`doctor`/`assess`/`lint` 会自动运行 `codegraph init` 建索引，无需手动。项目仍须运行 `openspec init --tools dsh`（技能落在 `.agents/skills/`，也可用 `se init target=openspec`）
 
 ## 配置
 
