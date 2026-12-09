@@ -27,7 +27,7 @@ export const inject = ['tools'];
  *
  * Besides validating activation, exporting this schema is what gives Plugin
  * Manager a writable configuration form (`configForms` keys on the row id).
- * The custom client page still renders only the two user-facing settings.
+ * The custom client page renders the user-facing settings only.
  */
 export const Config = z.object({
   enforce: z.union([z.const('off'), z.const('warn'), z.const('strict')]).default('warn'),
@@ -38,6 +38,10 @@ export const Config = z.object({
     .default('standard')
     .volatile(),
   autoOpenReview: z.boolean().default(true).volatile(),
+  panelPlacement: z
+    .union([z.const('sidebar'), z.const('input')])
+    .default('input')
+    .volatile(),
   projectRoot: z.string(),
   tiers: z
     .object({
@@ -72,6 +76,7 @@ const DEFAULTS = {
   skillPack: true,
   autonomy: 'standard',
   autoOpenReview: true,
+  panelPlacement: 'input',
   projectRoot: null,
   tiers: { mediumFiles: 2, mediumLines: 30, largeFiles: 6, largeLines: 300 },
   escalators: { publicApi: true, schemaChange: true, newDependency: true, crossModule: true },
@@ -112,11 +117,17 @@ export function resolveConfig(raw) {
   if (typeof autoOpenReview !== 'boolean') {
     throw new Error(`autoOpenReview 必须是布尔值，收到：${String(autoOpenReview)}`);
   }
+  const rawPanelPlacement = readField(value, 'panelPlacement');
+  const panelPlacement = rawPanelPlacement === undefined ? DEFAULTS.panelPlacement : rawPanelPlacement;
+  if (panelPlacement !== 'sidebar' && panelPlacement !== 'input') {
+    throw new Error(`panelPlacement 必须是 sidebar / input，收到：${String(panelPlacement)}`);
+  }
   return {
     ...DEFAULTS,
     ...value,
     autonomy,
     autoOpenReview,
+    panelPlacement,
     tiers: { ...DEFAULTS.tiers, ...(value.tiers ?? {}) },
     escalators: { ...DEFAULTS.escalators, ...(value.escalators ?? {}) },
     gate: { ...DEFAULTS.gate, ...(value.gate ?? {}) },

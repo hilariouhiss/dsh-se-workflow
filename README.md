@@ -3,8 +3,8 @@
 [![CI](https://github.com/hilariouhiss/dsh-se-workflow/actions/workflows/ci.yml/badge.svg)](https://github.com/hilariouhiss/dsh-se-workflow/actions/workflows/ci.yml)
 
 Software-engineering workflow bundle for DeepSeek Harness: S/M/L triage, openspec
-specs, codegraph impact analysis, a red-green evidence gate, and a right-sidebar
-workflow panel.
+specs, codegraph impact analysis, a red-green evidence gate, and a workflow panel
+above the input or in the right sidebar.
 
 ## Install
 

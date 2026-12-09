@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Software engineering workflow",
-    "description": "Tiered spec-driven and test-driven flow over openspec and codegraph: adjustable confirmation pace, a workflow panel, automatic review documents, and evidence gates on implementation writes.",
+    "description": "Tiered spec-driven and test-driven flow over openspec and codegraph: adjustable confirmation pace, a workflow panel above the input or in the right sidebar, automatic review documents, and evidence gates on implementation writes.",
     "detail": "docs/DETAIL.md"
   }
 }

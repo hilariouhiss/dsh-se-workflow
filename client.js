@@ -16,6 +16,10 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
 
     const AUTONOMY = ['supervised', 'standard', 'delegated'];
+    const PLACEMENTS = ['sidebar', 'input'];
+    // shortcut: only the npm package name and this repo's local link alias open the
+    // config page; upgrade to plugin-manager bundle discovery if another alias is used.
+    const CONFIG_PAGE_KEYS = ['dsh-se-workflow#se-workflow', '@local/dsh-se-workflow#se-workflow'];
     const PANEL_ID = 'dsh-se-workflow/workflow-panel';
     const PANEL_KIND = 'se-workflow';
     const openedReviews = new Set();
@@ -27,6 +31,11 @@ window.__ModuleLoader__.load({
       zh: {
         label: '软件工程工作流',
         confirmPace: '确认节奏',
+        placement: '显示位置',
+        placementSidebar: '右侧栏',
+        placementInput: '输入框上方',
+        placementSidebarHint: '在右侧栏页签中打开工作流面板',
+        placementInputHint: '在输入框上方的 Todo 位置显示流程',
         supervised: '步步确认',
         standard: '关键点确认',
         delegated: '少打断',
@@ -93,6 +102,11 @@ window.__ModuleLoader__.load({
       en: {
         label: 'Software engineering workflow',
         confirmPace: 'Confirmation pace',
+        placement: 'Panel location',
+        placementSidebar: 'Right sidebar',
+        placementInput: 'Above the input',
+        placementSidebarHint: 'Open the workflow panel as a right sidebar tab',
+        placementInputHint: 'Show the flow above the input, in the Todo position',
         supervised: 'Every step',
         standard: 'Key points',
         delegated: 'Minimal interruptions',
@@ -161,25 +175,27 @@ window.__ModuleLoader__.load({
     /**
      * Read the current values into a local draft.
      * @param {object | undefined} form - config page form.
-     * @returns {{ autonomy: string, autoOpenReview: boolean }} draft
+     * @returns {{ autonomy: string, autoOpenReview: boolean, panelPlacement: string }} draft
      */
     function readDraft(form) {
       const value = form && form.state && form.state.value ? form.state.value : {};
       return {
         autonomy: AUTONOMY.includes(value.autonomy) ? value.autonomy : 'standard',
         autoOpenReview: value.autoOpenReview !== false,
+        panelPlacement: PLACEMENTS.includes(value.panelPlacement) ? value.panelPlacement : 'input',
       };
     }
 
     /**
      * Build the config-editor path operations for one draft.
-     * @param {{ autonomy: string, autoOpenReview: boolean }} draft - draft values.
+     * @param {{ autonomy: string, autoOpenReview: boolean, panelPlacement: string }} draft - draft values.
      * @returns {Array<object>} ops
      */
     function configOps(draft) {
       return [
         { op: 'set', path: ['autonomy'], value: draft.autonomy },
         { op: 'set', path: ['autoOpenReview'], value: draft.autoOpenReview },
+        { op: 'set', path: ['panelPlacement'], value: draft.panelPlacement },
       ];
     }
 
@@ -210,8 +226,14 @@ window.__ModuleLoader__.load({
         gap: 8px;
         margin-top: 8px;
       }
+      .se-workflow-options.se-workflow-placement-options {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
       @media (max-width: 560px) {
         .se-workflow-options {
+          grid-template-columns: 1fr;
+        }
+        .se-workflow-options.se-workflow-placement-options {
           grid-template-columns: 1fr;
         }
       }
@@ -414,6 +436,48 @@ window.__ModuleLoader__.load({
                 }),
                 h('span', { className: 'se-workflow-option-name' }, t(level)),
                 h('span', { className: 'se-workflow-option-desc' }, t(`${level}Hint`)),
+              ),
+            ),
+          ),
+        ),
+        h(
+          'div',
+          null,
+          h('div', { className: 'se-workflow-config-title' }, t('placement')),
+          h(
+            'div',
+            {
+              className: 'se-workflow-options se-workflow-placement-options',
+              role: 'radiogroup',
+              'aria-label': t('placement'),
+            },
+            ...PLACEMENTS.map((level) =>
+              h(
+                'label',
+                {
+                  key: level,
+                  className: 'se-workflow-option',
+                  'data-selected': draft.panelPlacement === level,
+                  'data-placement-card': level,
+                },
+                h('input', {
+                  type: 'radio',
+                  name: 'se-workflow-placement',
+                  value: level,
+                  checked: draft.panelPlacement === level,
+                  'data-placement': level,
+                  onChange: () => setDraft({ ...draft, panelPlacement: level }),
+                }),
+                h(
+                  'span',
+                  { className: 'se-workflow-option-name' },
+                  t(level === 'sidebar' ? 'placementSidebar' : 'placementInput'),
+                ),
+                h(
+                  'span',
+                  { className: 'se-workflow-option-desc' },
+                  t(level === 'sidebar' ? 'placementSidebarHint' : 'placementInputHint'),
+                ),
               ),
             ),
           ),
@@ -751,6 +815,112 @@ window.__ModuleLoader__.load({
       }
     `;
 
+    const DOCK_STYLE = `
+      .se-workflow-dock {
+        box-sizing: border-box;
+        flex: none;
+        width: calc(
+          100% - var(--dsh-composer-side-clearance) - var(--dsh-composer-side-clearance)
+          - var(--dsh-composer-dock-inset) - var(--dsh-composer-dock-inset)
+          - var(--dsh-composer-dock-inset) - var(--dsh-composer-dock-inset)
+        );
+        max-width: calc(
+          var(--dsh-composer-card-max-width) - var(--dsh-composer-dock-inset)
+          - var(--dsh-composer-dock-inset) - var(--dsh-composer-dock-inset)
+          - var(--dsh-composer-dock-inset)
+        );
+        margin: 0 auto;
+        border: 0.5px solid var(--dsw-alias-border-l1);
+        border-radius: var(--dsw-radius-lg);
+        background: var(--dsw-specific-menu);
+        backdrop-filter: var(--dsw-menu-backdrop-filter);
+        box-shadow: var(--dsw-elevation-panel);
+        overflow: hidden;
+        color: var(--dsw-alias-label-primary);
+        font-size: var(--dsh-content-font-size-secondary, 13px);
+        line-height: 1.5;
+      }
+      .se-workflow-dock-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        box-sizing: border-box;
+        width: 100%;
+        padding: 6px 12px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .se-workflow-dock[data-error] .se-workflow-dock-head {
+        cursor: default;
+      }
+      @media (hover: hover) {
+        .se-workflow-dock-head:hover {
+          background: var(--dsw-alias-interactive-bg-hover);
+        }
+        .se-workflow-dock[data-error] .se-workflow-dock-head:hover {
+          background: transparent;
+        }
+      }
+      .se-workflow-dock-head:focus-visible {
+        outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: -2px;
+      }
+      .se-workflow-dock-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .se-workflow-dock-title {
+        min-width: 0;
+        flex: 0 1 auto;
+        overflow: hidden;
+        color: var(--dsw-alias-label-primary);
+        font-weight: 500;
+        line-height: 24px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .se-workflow-dock-step {
+        flex: none;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .se-workflow-dock-detail {
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        color: var(--dsw-alias-label-tertiary);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .se-workflow-dock-chevron {
+        flex: none;
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .se-workflow-dock-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        box-sizing: border-box;
+        max-height: 240px;
+        padding: 0 12px 10px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .se-workflow-dock-error {
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        color: var(--dsw-alias-state-error-primary);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    `;
+
     /**
      * Guide icon that follows the active theme: the plate uses currentColor and
      * the chart uses DSH state tokens, so it reads on light and dark cards.
@@ -936,21 +1106,14 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Render one workflow snapshot (or loading/error state).
-     * @param {object | null | undefined} state - snapshot value.
-     * @param {string | null} error - read failure.
+     * Render one snapshot's step content and footer; shared by the sidebar
+     * panel and the input dock so both show the same flow.
+     * @param {object} state - snapshot value.
      * @param {(key: string) => string} t - locale lookup.
      * @param {(path: string) => void} openReview - manual document opener.
-     * @returns {object} React element
+     * @returns {{ idle: boolean, content: Array<object | null>, footer: object }} sections
      */
-    function renderPanel(state, error, t, openReview) {
-      if (error) {
-        return panelShell(t, [], h('p', { className: 'se-workflow-status', 'data-error': true }, `${t('panelError')}：${error}`));
-      }
-      if (!state) {
-        return panelShell(t, [], h('p', { className: 'se-workflow-status' }, t('panelLoading')));
-      }
-
+    function panelSections(state, t, openReview) {
       const stepModel = deriveSteps(state);
       const idle = stepModel.idle;
 
@@ -1060,7 +1223,91 @@ window.__ModuleLoader__.load({
         ),
       );
 
-      return panelShell(t, [], idle ? [idleNode, reviewCard] : [stepList, reviewCard], footer);
+      return { idle, content: idle ? [idleNode, reviewCard] : [stepList, reviewCard], footer };
+    }
+
+    /**
+     * Render one workflow snapshot (or loading/error state).
+     * @param {object | null | undefined} state - snapshot value.
+     * @param {string | null} error - read failure.
+     * @param {(key: string) => string} t - locale lookup.
+     * @param {(path: string) => void} openReview - manual document opener.
+     * @returns {object} React element
+     */
+    function renderPanel(state, error, t, openReview) {
+      if (error) {
+        return panelShell(t, [], h('p', { className: 'se-workflow-status', 'data-error': true }, `${t('panelError')}：${error}`));
+      }
+      if (!state) {
+        return panelShell(t, [], h('p', { className: 'se-workflow-status' }, t('panelLoading')));
+      }
+      const { content, footer } = panelSections(state, t, openReview);
+      return panelShell(t, [], content, footer);
+    }
+
+    /**
+     * Render the input-dock panel: one collapsed row, or the shared flow in an
+     * expanded body. Idle snapshots and the initial loading state render nothing.
+     * @param {object | null | undefined} state - snapshot value.
+     * @param {string | null} error - read failure.
+     * @param {(key: string) => string} t - locale lookup.
+     * @param {(path: string) => void} openReview - manual document opener.
+     * @param {boolean} expanded - whether the flow body is open.
+     * @param {() => void} onToggle - header click.
+     * @returns {object | null} React element or null when the dock stays hidden
+     */
+    function renderDock(state, error, t, openReview, expanded, onToggle) {
+      if (error) {
+        return h(
+          'section',
+          { className: 'se-workflow-dock', 'data-dock': 'workflow', 'data-error': true },
+          h('style', { dangerouslySetInnerHTML: { __html: PANEL_STYLE + DOCK_STYLE } }),
+          h(
+            'div',
+            { className: 'se-workflow-dock-head', role: 'status', 'data-error': true },
+            h('span', { className: 'se-workflow-dock-icon', 'aria-hidden': true }, h(WorkflowIcon, { size: 16 })),
+            h('span', { className: 'se-workflow-dock-title' }, t('panelTitle')),
+            h(
+              'span',
+              { className: 'se-workflow-dock-error', title: error },
+              `${t('panelError')}：${error}`,
+            ),
+          ),
+        );
+      }
+      if (!state) return null;
+      const stepModel = deriveSteps(state);
+      if (stepModel.idle) return null;
+      const current = stepModel.steps.find((step) => step.status === 'current') ?? { key: 'triage' };
+      const { content, footer } = expanded
+        ? panelSections(state, t, openReview)
+        : { content: [], footer: null };
+      return h(
+        'section',
+        {
+          className: 'se-workflow-dock',
+          'data-dock': 'workflow',
+          'data-expanded': expanded,
+        },
+        h('style', { dangerouslySetInnerHTML: { __html: PANEL_STYLE + DOCK_STYLE } }),
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'se-workflow-dock-head',
+            'data-dock-head': true,
+            'aria-expanded': expanded,
+            onClick: typeof onToggle === 'function' ? onToggle : undefined,
+          },
+          h('span', { className: 'se-workflow-dock-icon', 'aria-hidden': true }, h(WorkflowIcon, { size: 16 })),
+          h('span', { className: 'se-workflow-dock-title' }, t('panelTitle')),
+          h('span', { className: 'se-workflow-dock-step' }, t(current.key)),
+          h('span', { className: 'se-workflow-dock-detail' }, stepDetail(current.key, state, stepModel, t)),
+          h('span', { className: 'se-workflow-dock-chevron', 'aria-hidden': true }, expanded ? '▴' : '▾'),
+        ),
+        expanded ? h('div', { className: 'se-workflow-dock-body', 'data-dock-body': true }, ...content) : null,
+        expanded ? footer : null,
+      );
     }
 
     /**
@@ -1124,7 +1371,15 @@ window.__ModuleLoader__.load({
       };
     }
 
-    function WorkflowPanel({ t, readState, openReview, useProjection }) {
+    /**
+     * Poll one session's workflow snapshot while mounted, auto-opening each new
+     * review request once. Shared by the sidebar panel and the input dock.
+     * @param {(root: string | null) => Promise<object>} readState - snapshot reader.
+     * @param {(root: string | null, path: string) => void} openReview - document opener.
+     * @param {(key: string) => string} useProjection - session projection hook.
+     * @returns {{ state: object | undefined, error: string | null, open: ((path: string) => void) | undefined }} snapshot state
+     */
+    function useWorkflowSnapshot(readState, openReview, useProjection) {
       const [state, setState] = React.useState(undefined);
       const [error, setError] = React.useState(null);
       const projection =
@@ -1191,7 +1446,25 @@ window.__ModuleLoader__.load({
       }, [readState, openReview, root]);
 
       const open = typeof openReview === 'function' ? (path) => openReview(root, path) : undefined;
+      return { state, error, open };
+    }
+
+    function WorkflowPanel({ t, readState, openReview, useProjection }) {
+      const { state, error, open } = useWorkflowSnapshot(readState, openReview, useProjection);
       return renderPanel(state, error, t, open);
+    }
+
+    /**
+     * Input-dock panel: collapsed by default, expanded on demand.
+     * @param {object} props - slot props.
+     * @returns {object | null} React element
+     */
+    function WorkflowDock({ t, readState, openReview, useProjection }) {
+      const { state, error, open } = useWorkflowSnapshot(readState, openReview, useProjection);
+      const [expanded, setExpanded] = React.useState(false);
+      return renderDock(state, error, t, open, expanded, () => {
+        setExpanded((value) => !value);
+      });
     }
 
     return {
@@ -1203,6 +1476,7 @@ window.__ModuleLoader__.load({
         'shortcuts',
         'remote',
         'remote.workspaceFiles',
+        'configForms',
       ],
       apply(ctx) {
         const t = ctx.locale.bind('seWorkflow');
@@ -1210,8 +1484,104 @@ window.__ModuleLoader__.load({
           () => ctx.locale.register('seWorkflow', dictionaries),
           'se-workflow: client dictionaries',
         );
-        ctx.effect(
-          () =>
+        const panelDeps = (sessionId) => ({
+          sessionId,
+          openReview: (root, path) => {
+            if (
+              !path ||
+              path.startsWith('/') ||
+              path.startsWith('\\') ||
+              path.includes('..') ||
+              path.includes(':')
+            ) {
+              throw new Error('非法待审路径');
+            }
+            const target = root
+              ? `${String(root).replace(/\\/g, '/')}/${path}`
+              : path;
+            ctx.sidebarRight.openResource(
+              `dsh-resource://file/session/${encodeSegment(sessionId)}/${encodePath(target)}`,
+            );
+          },
+          readState: async (root) => {
+            const safeSession =
+              String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
+            const sessionPath = root
+              ? `${String(root).replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
+              : `.sdd/sessions/${safeSession}.json`;
+            const legacyPath = root
+              ? `${String(root).replace(/\\/g, '/')}/.sdd/state.json`
+              : '.sdd/state.json';
+            const reasonOf = (result) =>
+              String(
+                result && result.error
+                  ? result.error.code || result.error.message || result.error
+                  : '读取失败',
+              );
+            const isNotFound = (reason) =>
+              /not.?found|enoent|no such file|不存在/i.test(reason);
+            let result = await ctx.remote.workspaceFiles.read(
+              sessionId,
+              sessionPath,
+              {},
+              undefined,
+            );
+            if (!result || result.ok !== true) {
+              const reason = reasonOf(result);
+              if (!isNotFound(reason)) return { error: reason };
+              result = await ctx.remote.workspaceFiles.read(
+                sessionId,
+                legacyPath,
+                {},
+                undefined,
+              );
+            }
+            if (!result || result.ok !== true) {
+              const reason = reasonOf(result);
+              if (isNotFound(reason)) return idleSnapshot();
+              return { error: reason };
+            }
+            let snapshot;
+            try {
+              snapshot = JSON.parse(result.value.text);
+            } catch {
+              return { error: '状态文件不是合法 JSON' };
+            }
+            const name =
+              snapshot && snapshot.change && snapshot.change.name
+                ? String(snapshot.change.name)
+                : '';
+            if (!name || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) return snapshot;
+            const changePath = root
+              ? `${String(root).replace(/\\/g, '/')}/openspec/changes/${name}/.openspec.yaml`
+              : `openspec/changes/${name}/.openspec.yaml`;
+            let present;
+            try {
+              present = await ctx.remote.workspaceFiles.read(
+                sessionId,
+                changePath,
+                {},
+                undefined,
+              );
+            } catch {
+              return snapshot;
+            }
+            if (present && present.ok === true) return snapshot;
+            if (!isNotFound(reasonOf(present))) return snapshot;
+            return {
+              ...snapshot,
+              change: null,
+              sections: { drafts: [], confirmed: [] },
+              evidence: { red: 0, green: 0, manual: 0 },
+              missing: [],
+              next: null,
+              review: null,
+            };
+          },
+        });
+
+        const registerSidebar = () => {
+          const disposers = [
             ctx.sidebarRightTabs.register({
               id: PANEL_ID,
               kind: PANEL_KIND,
@@ -1227,10 +1597,6 @@ window.__ModuleLoader__.load({
                 },
               ],
             }),
-          'se-workflow: workflow panel type',
-        );
-        ctx.effect(
-          () =>
             ctx.shortcuts.register({
               id: 'se-workflow.open',
               label: () => t('panelTitle'),
@@ -1255,121 +1621,17 @@ window.__ModuleLoader__.load({
                 };
               },
             }),
-          'se-workflow: workflow shortcut',
-        );
-        ctx.effect(
-          () =>
             ctx.slots.inject('sidebar.right.pane.tab', () =>
               ctx.slots.register(
                 {
                   name: 'sidebar.right.pane.tab',
                   key: PANEL_ID,
                   locale: 'seWorkflow',
-                  inject: (sessionId) => {
-                    return {
-                      sessionId,
-                      openReview: (root, path) => {
-                        if (
-                          !path ||
-                          path.startsWith('/') ||
-                          path.startsWith('\\') ||
-                          path.includes('..') ||
-                          path.includes(':')
-                        ) {
-                          throw new Error('非法待审路径');
-                        }
-                        const target = root
-                          ? `${String(root).replace(/\\/g, '/')}/${path}`
-                          : path;
-                        ctx.sidebarRight.openResource(
-                          `dsh-resource://file/session/${encodeSegment(sessionId)}/${encodePath(target)}`,
-                        );
-                      },
-                      readState: async (root) => {
-                        const safeSession =
-                          String(sessionId).replace(/[^\w.-]+/g, '-').slice(0, 80) || 'anonymous';
-                        const sessionPath = root
-                          ? `${String(root).replace(/\\/g, '/')}/.sdd/sessions/${safeSession}.json`
-                          : `.sdd/sessions/${safeSession}.json`;
-                        const legacyPath = root
-                          ? `${String(root).replace(/\\/g, '/')}/.sdd/state.json`
-                          : '.sdd/state.json';
-                        const reasonOf = (result) =>
-                          String(
-                            result && result.error
-                              ? result.error.code || result.error.message || result.error
-                              : '读取失败',
-                          );
-                        const isNotFound = (reason) =>
-                          /not.?found|enoent|no such file|不存在/i.test(reason);
-                        let result = await ctx.remote.workspaceFiles.read(
-                          sessionId,
-                          sessionPath,
-                          {},
-                          undefined,
-                        );
-                        if (!result || result.ok !== true) {
-                          const reason = reasonOf(result);
-                          if (!isNotFound(reason)) return { error: reason };
-                          result = await ctx.remote.workspaceFiles.read(
-                            sessionId,
-                            legacyPath,
-                            {},
-                            undefined,
-                          );
-                        }
-                        if (!result || result.ok !== true) {
-                          const reason = reasonOf(result);
-                          if (isNotFound(reason)) return idleSnapshot();
-                          return { error: reason };
-                        }
-                        let snapshot;
-                        try {
-                          snapshot = JSON.parse(result.value.text);
-                        } catch {
-                          return { error: '状态文件不是合法 JSON' };
-                        }
-                        const name =
-                          snapshot && snapshot.change && snapshot.change.name
-                            ? String(snapshot.change.name)
-                            : '';
-                        if (!name || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) return snapshot;
-                        const changePath = root
-                          ? `${String(root).replace(/\\/g, '/')}/openspec/changes/${name}/.openspec.yaml`
-                          : `openspec/changes/${name}/.openspec.yaml`;
-                        let present;
-                        try {
-                          present = await ctx.remote.workspaceFiles.read(
-                            sessionId,
-                            changePath,
-                            {},
-                            undefined,
-                          );
-                        } catch {
-                          return snapshot;
-                        }
-                        if (present && present.ok === true) return snapshot;
-                        if (!isNotFound(reasonOf(present))) return snapshot;
-                        return {
-                          ...snapshot,
-                          change: null,
-                          sections: { drafts: [], confirmed: [] },
-                          evidence: { red: 0, green: 0, manual: 0 },
-                          missing: [],
-                          next: null,
-                          review: null,
-                        };
-                      },
-                    };
-                  },
+                  inject: panelDeps,
                 },
                 WorkflowPanel,
               ),
             ),
-          'se-workflow: workflow panel body',
-        );
-        ctx.effect(
-          () =>
             ctx.slots.inject('sidebar.right.pane.tab.title', () =>
               ctx.slots.register(
                 {
@@ -1380,24 +1642,90 @@ window.__ModuleLoader__.load({
                 WorkflowTitle,
               ),
             ),
-          'se-workflow: workflow tab title',
-        );
+          ];
+          return () => {
+            for (const dispose of disposers) dispose();
+          };
+        };
+
+        const registerDock = () =>
+          ctx.slots.inject('conversation.input.dock', () =>
+            ctx.slots.register(
+              {
+                name: 'conversation.input.dock',
+                id: PANEL_ID,
+                order: 5,
+                locale: 'seWorkflow',
+                inject: panelDeps,
+              },
+              WorkflowDock,
+            ),
+          );
+
+        const placementForm = ctx.configForms.get('se-workflow');
+        const readPlacement = () => {
+          const snapshot = placementForm.getSnapshot();
+          const value = snapshot && snapshot.value ? snapshot.value.panelPlacement : undefined;
+          return PLACEMENTS.includes(value) ? value : 'input';
+        };
+        // shortcut: only the on-screen Session's workflow tab is closed before
+        // unregistering; saved tabs for other Sessions show the unavailable notice.
+        const closeOpenWorkflowTabs = () => {
+          const mounted = ctx.sidebarRight.mounted.getSnapshot();
+          if (mounted === undefined) return;
+          for (const tab of ctx.sidebarRight.openTabs.getSnapshot()) {
+            if (tab.sessionId === mounted && tab.kind === PANEL_KIND) ctx.sidebarRight.close(tab.tabId);
+          }
+        };
+        ctx.effect(() => {
+          let dispose = () => {};
+          let current = null;
+          const sync = () => {
+            const next = readPlacement();
+            if (next === current) return;
+            current = next;
+            if (next === 'input') closeOpenWorkflowTabs();
+            dispose();
+            dispose = next === 'input' ? registerDock() : registerSidebar();
+          };
+          const unsubscribe = placementForm.subscribe(sync);
+          sync();
+          return () => {
+            unsubscribe();
+            dispose();
+          };
+        }, 'se-workflow: panel placement');
+
         ctx.effect(
           () =>
-            ctx.slots.inject('plugins.row.config', () =>
-              ctx.slots.register(
+            ctx.slots.inject('plugins.row.config', () => {
+              const disposers = CONFIG_PAGE_KEYS.map((key) =>
+                ctx.slots.register(
                 {
                   name: 'plugins.row.config',
-                  key: 'dsh-se-workflow#se-workflow',
+                  key,
                   locale: 'seWorkflow',
                 },
                 ConfigPage,
-              ),
-            ),
+                ),
+              );
+              return () => {
+                for (const dispose of disposers) dispose();
+              };
+            }),
           'se-workflow: config page',
         );
       },
-      __test: { PANEL_ID, PANEL_KIND, renderPanel, reviewKey, deriveSteps },
+      __test: {
+        PANEL_ID,
+        PANEL_KIND,
+        configOps,
+        deriveSteps,
+        readDraft,
+        renderDock,
+        renderPanel,
+        reviewKey,
+      },
     };
   },
 });

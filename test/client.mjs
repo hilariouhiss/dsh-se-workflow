@@ -47,7 +47,7 @@ const module = spec.factory((id) => {
   throw new Error(`unexpected require: ${id}`);
 });
 assert.ok(Array.isArray(module.inject), '提供 inject 服务列表');
-for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'shortcuts', 'remote', 'remote.workspaceFiles']) {
+for (const service of ['slots', 'sidebarRight', 'sidebarRightTabs', 'locale', 'shortcuts', 'remote', 'remote.workspaceFiles', 'configForms']) {
   assert.ok(module.inject.includes(service), `inject 包含 ${service}`);
 }
 assert.equal(typeof module.apply, 'function', 'apply 存在');
@@ -60,8 +60,24 @@ const shortcuts = [];
 const openedTabs = [];
 const openedResources = [];
 const readPaths = [];
+const closedTabs = [];
 const commandTarget = { paneId: 'pane-1' };
 const panelOpened = [];
+let configValue = { autonomy: 'standard', autoOpenReview: true, panelPlacement: 'sidebar' };
+const configListeners = new Set();
+const configForm = {
+  getSnapshot() {
+    return { status: 'ready', writable: true, value: configValue, revision: 1 };
+  },
+  subscribe(listener) {
+    configListeners.add(listener);
+    return () => configListeners.delete(listener);
+  },
+};
+function setConfigValue(value) {
+  configValue = value;
+  for (const listener of [...configListeners]) listener();
+}
 const snapshot = {
   revision: 7,
   tier: 'm',
@@ -85,12 +101,15 @@ const ctx = {
   },
   slots: {
     inject(name, callback) {
-      callback();
-      return () => {};
+      const dispose = callback();
+      return typeof dispose === 'function' ? dispose : () => {};
     },
     register(options, component) {
-      registrations.push({ options, component });
-      return () => {};
+      const entry = { options, component, active: true };
+      registrations.push(entry);
+      return () => {
+        entry.active = false;
+      };
     },
   },
   locale: {
@@ -106,13 +125,25 @@ const ctx = {
   },
   sidebarRightTabs: {
     register(definition) {
-      tabTypes.push(definition);
-      return () => {};
+      const entry = { ...definition, active: true };
+      tabTypes.push(entry);
+      return () => {
+        entry.active = false;
+      };
     },
   },
   sidebarRight: {
     openResource(address) {
       openedResources.push(address);
+    },
+    mounted: {
+      getSnapshot: () => 'session-1',
+    },
+    openTabs: {
+      getSnapshot: () => [{ sessionId: 'session-1', tabId: 'tab-1', kind: module.__test.PANEL_KIND }],
+    },
+    close(tabId) {
+      closedTabs.push(tabId);
     },
     commandTarget() {
       return commandTarget;
@@ -123,8 +154,17 @@ const ctx = {
   },
   shortcuts: {
     register(definition) {
-      shortcuts.push(definition);
-      return () => {};
+      const entry = { ...definition, active: true };
+      shortcuts.push(entry);
+      return () => {
+        entry.active = false;
+      };
+    },
+  },
+  configForms: {
+    get(id) {
+      assert.equal(id, 'se-workflow');
+      return configForm;
     },
   },
   sessions: {
@@ -156,12 +196,23 @@ const config = registrations.find((entry) => entry.options.name === 'plugins.row
 assert.ok(config, '注册了 plugins.row.config');
 assert.equal(config.options.key, 'dsh-se-workflow#se-workflow');
 assert.equal(config.options.locale, 'seWorkflow');
+assert.ok(
+  registrations.some(
+    (entry) =>
+      entry.options.name === 'plugins.row.config' &&
+      entry.options.key === '@local/dsh-se-workflow#se-workflow',
+  ),
+  '本地 link 安装名也能打开配置页',
+);
 const dictionary = locales.find((entry) => entry.namespace === 'seWorkflow').dictionary.zh;
 assert.equal(dictionary.confirmPaceHint, undefined, '设置页不再复述确认节奏');
 assert.equal(dictionary.autoOpenHint, undefined, '自动打开不再复述');
 assert.equal(dictionary.panelDescription, '查看挡位、规格与验证进度', '入口有一行说明');
 assert.equal(dictionary.shortcutNoSession, '先打开一个会话');
 assert.equal(dictionary.confirmPace, '确认节奏', '设置页用确认节奏');
+assert.equal(dictionary.placement, '显示位置');
+assert.equal(dictionary.placementSidebar, '右侧栏');
+assert.equal(dictionary.placementInput, '输入框上方');
 assert.equal(dictionary.supervised, '步步确认');
 assert.equal(dictionary.standard, '关键点确认');
 assert.equal(dictionary.delegated, '少打断');
@@ -182,7 +233,7 @@ const form = {
   state: {
     status: 'ready',
     writable: true,
-    value: { autonomy: 'standard', autoOpenReview: true },
+    value: { autonomy: 'standard', autoOpenReview: true, panelPlacement: 'sidebar' },
     revision: 3,
   },
   mutate(ops, revision) {
@@ -196,6 +247,25 @@ assert.match(JSON.stringify(tree), /--dsw-alias-label-primary/, '配置页使用
 assert.doesNotMatch(JSON.stringify(tree), /confirmPaceHint|autoOpenHint/, '设置页没有重复说明段');
 assert.match(JSON.stringify(tree), /se-workflow-option/, '确认节奏用卡片式选项');
 assert.match(JSON.stringify(tree), /se-workflow-switch/, '自动打开用开关');
+const placementInputs = findAll(tree, (node) => node.type === 'input' && node.props?.['data-placement']);
+assert.equal(placementInputs.length, 2, '显示位置用两张卡片');
+assert.deepEqual(
+  placementInputs.map((node) => node.props['data-placement']),
+  ['sidebar', 'input'],
+  '显示位置卡片列出侧栏与输入框',
+);
+const placementCards = findAll(tree, (node) => node.props?.['data-placement-card']);
+assert.equal(placementCards.length, 2, '显示位置用两张卡片');
+assert.equal(
+  placementCards.filter((node) => node.props['data-selected'] === true).length,
+  1,
+  '只有一个显示位置选项高亮',
+);
+assert.equal(
+  placementCards.find((node) => node.props['data-selected'] === true).props['data-placement-card'],
+  'sidebar',
+  '当前显示位置高亮',
+);
 const autoInput = findAll(tree, (node) => node.type === 'input' && node.props['data-auto-open'])[0];
 assert.equal(autoInput.props.role, 'switch', '自动打开开关声明 switch 语义');
 assert.equal(autoInput.props['aria-checked'], true, '自动打开开关暴露 aria-checked');
@@ -212,14 +282,57 @@ assert.ok(
   '选择挡位更新草稿',
 );
 
+const placementToInput = placementInputs.find((node) => node.props['data-placement'] === 'input');
+placementToInput.props.onChange();
+assert.ok(
+  setterCalls.some((value) => value && value.panelPlacement === 'input'),
+  '选择输入框位置更新草稿',
+);
+
+setterCalls.length = 0;
+const defaultPlacementForm = {
+  state: {
+    status: 'ready',
+    writable: true,
+    value: { autonomy: 'standard', autoOpenReview: true },
+    revision: 6,
+  },
+  mutate() {
+    return Promise.resolve(true);
+  },
+};
+const defaultPlacementTree = config.component({ t, view: 'page', form: defaultPlacementForm });
+const defaultPlacementRadio = findAll(
+  defaultPlacementTree,
+  (node) => node.type === 'input' && node.props?.['data-placement'] === 'input',
+)[0];
+assert.equal(defaultPlacementRadio.props.checked, true, '未配置时默认选中输入框');
+
 const save = findAll(tree, (node) => node.type === 'button')[0];
 assert.ok(save, '渲染保存按钮');
 await save.props.onClick();
 assert.deepEqual(mutateCalls[0]?.ops, [
   { op: 'set', path: ['autonomy'], value: 'standard' },
   { op: 'set', path: ['autoOpenReview'], value: true },
+  { op: 'set', path: ['panelPlacement'], value: 'sidebar' },
 ]);
 assert.equal(mutateCalls[0]?.revision, 3, '写入带 revision');
+assert.equal(typeof module.__test.configOps, 'function', '导出 configOps 供测试');
+assert.equal(typeof module.__test.readDraft, 'function', '导出 readDraft 供测试');
+assert.deepEqual(
+  module.__test.configOps({ autonomy: 'delegated', autoOpenReview: false, panelPlacement: 'input' }),
+  [
+    { op: 'set', path: ['autonomy'], value: 'delegated' },
+    { op: 'set', path: ['autoOpenReview'], value: false },
+    { op: 'set', path: ['panelPlacement'], value: 'input' },
+  ],
+  '选中的显示位置随保存写回',
+);
+assert.equal(module.__test.readDraft({ state: { value: {} } }).panelPlacement, 'input');
+assert.equal(
+  module.__test.readDraft({ state: { value: { panelPlacement: 'sidebar' } } }).panelPlacement,
+  'sidebar',
+);
 
 const readonly = config.component({ t, view: 'page', form: undefined });
 assert.match(JSON.stringify(readonly), /readonly/, '无 form 时显示只读提示');
@@ -672,6 +785,154 @@ assert.ok(
   '自动打开失败不把整个面板换成错误页',
 );
 console.warn = originalWarn;
+
+// --- placement: exclusive sidebar vs input dock -----------------------------
+const activeOf = (list) => list.filter((entry) => entry.active !== false);
+assert.ok(
+  activeOf(registrations).some((entry) => entry.options.name === 'sidebar.right.pane.tab'),
+  '侧栏模式注册工作流页签',
+);
+assert.equal(
+  activeOf(registrations).some((entry) => entry.options.name === 'conversation.input.dock'),
+  false,
+  '侧栏模式不注册输入框面板',
+);
+setConfigValue({ ...configValue, panelPlacement: 'input' });
+assert.equal(
+  activeOf(registrations).some((entry) => entry.options.name === 'sidebar.right.pane.tab'),
+  false,
+  '输入框模式注销工作流页签',
+);
+assert.equal(
+  activeOf(registrations).some((entry) => entry.options.name === 'sidebar.right.pane.tab.title'),
+  false,
+  '输入框模式注销页签标题',
+);
+assert.equal(
+  activeOf(tabTypes).some((entry) => entry.kind === module.__test.PANEL_KIND),
+  false,
+  '输入框模式注销右侧栏页签类型',
+);
+assert.equal(
+  activeOf(shortcuts).some((entry) => entry.id === 'se-workflow.open'),
+  false,
+  '输入框模式注销快捷键',
+);
+const dockEntry = activeOf(registrations).find(
+  (entry) => entry.options.name === 'conversation.input.dock',
+);
+assert.ok(dockEntry, '输入框模式注册 dock');
+assert.equal(dockEntry.options.locale, 'seWorkflow', 'dock 声明 locale');
+assert.deepEqual(closedTabs, ['tab-1'], '切到输入框时关闭已打开的侧栏页签');
+const dockInjected = dockEntry.options.inject('session-1');
+assert.equal(dockInjected.sessionId, 'session-1');
+const dockRead = await dockInjected.readState('C:/work');
+assert.equal(dockRead.change.name, 'change-x', 'dock 复用快照读取');
+setConfigValue({ panelPlacement: 'sidebar' });
+assert.ok(
+  activeOf(registrations).some((entry) => entry.options.name === 'sidebar.right.pane.tab'),
+  '切回侧栏恢复页签',
+);
+assert.ok(
+  activeOf(tabTypes).some((entry) => entry.kind === module.__test.PANEL_KIND),
+  '切回侧栏恢复页签类型',
+);
+assert.ok(
+  activeOf(shortcuts).some((entry) => entry.id === 'se-workflow.open'),
+  '切回侧栏恢复快捷键',
+);
+assert.equal(
+  activeOf(registrations).some((entry) => entry.options.name === 'conversation.input.dock'),
+  false,
+  '切回侧栏注销 dock',
+);
+setConfigValue({});
+assert.ok(
+  activeOf(registrations).some((entry) => entry.options.name === 'conversation.input.dock'),
+  '缺省配置回退到输入框',
+);
+
+// --- input dock: collapsed row, expanded body, idle and error --------------
+assert.equal(typeof module.__test.renderDock, 'function', '提供 renderDock');
+const dockToggled = [];
+const collapsedDock = module.__test.renderDock(
+  taskState,
+  null,
+  t,
+  () => {},
+  false,
+  () => dockToggled.push(1),
+);
+assert.ok(collapsedDock, '有流程时渲染输入框面板');
+const dockHead = findAll(collapsedDock, (node) => node.props?.className === 'se-workflow-dock-head')[0];
+assert.ok(dockHead, '面板有一行标题');
+assert.match(JSON.stringify(dockHead), /panelTitle/, '收起行显示工作流标题');
+assert.equal(dockHead.props['aria-expanded'], false, '收起行声明 aria-expanded=false');
+assert.match(JSON.stringify(dockHead), /tasks/, '收起行显示当前步骤');
+assert.match(JSON.stringify(dockHead), /change-x/, '收起行显示当前步骤细节');
+assert.doesNotMatch(
+  JSON.stringify(collapsedDock),
+  /"data-step"/,
+  '收起时不渲染六步节点',
+);
+dockHead.props.onClick();
+assert.equal(dockToggled.length, 1, '点击标题切换展开');
+const expandedDock = module.__test.renderDock(taskState, null, t, () => {}, true, () => {});
+const dockSteps = findAll(expandedDock, (node) => node.props?.['data-step']);
+assert.equal(dockSteps.length, 6, '展开显示六步节点');
+const expandedHead = findAll(expandedDock, (node) => node.props?.className === 'se-workflow-dock-head')[0];
+assert.equal(expandedHead.props['aria-expanded'], true, '展开行声明 aria-expanded=true');
+const dockReviewButton = findAll(expandedDock, (node) => node.props?.['data-open-review'])[0];
+assert.ok(dockReviewButton, '展开显示待审文档卡片');
+const dockReviewOpened = [];
+const expandedReviewDock = module.__test.renderDock(
+  taskState,
+  null,
+  t,
+  (path) => dockReviewOpened.push(path),
+  true,
+  () => {},
+);
+findAll(expandedReviewDock, (node) => node.props?.['data-open-review'])[0].props.onClick();
+assert.deepEqual(dockReviewOpened, ['openspec/changes/x/spec.md'], '待审文档可手动打开');
+const dockBody = findAll(expandedDock, (node) => node.props?.className === 'se-workflow-dock-body')[0];
+assert.ok(dockBody, '展开有滚动区');
+assert.doesNotMatch(JSON.stringify(dockBody), /se-workflow-footer/, '底部状态固定在滚动区外');
+assert.match(JSON.stringify(expandedDock), /se-workflow-footer/, '展开显示底部状态');
+assert.equal(
+  module.__test.renderDock(idleState, null, t, () => {}, false, () => {}),
+  null,
+  '空闲时输入框面板不渲染',
+);
+assert.equal(
+  module.__test.renderDock(undefined, null, t, () => {}, false, () => {}),
+  null,
+  '加载时不闪出空面板',
+);
+const dockError = module.__test.renderDock(null, 'EACCES', t, () => {}, false, () => {});
+assert.match(JSON.stringify(dockError), /panelError/, '读取失败显示一行错误');
+assert.match(JSON.stringify(dockError), /EACCES/, '错误带原始原因');
+assert.equal(
+  findAll(dockError, (node) => node.props?.className === 'se-workflow-dock-error')[0].props.title,
+  'EACCES',
+  '错误行带完整原因提示',
+);
+const dockOpened = [];
+const dockComponent = activeOf(registrations).find(
+  (entry) => entry.options.name === 'conversation.input.dock',
+).component;
+dockComponent({
+  t,
+  readState: async () => ({
+    ...snapshot,
+    revision: 201,
+    review: { reason: 'dock', path: 'dock.md' },
+    autoOpenReview: true,
+  }),
+  openReview: (root, path) => dockOpened.push(path),
+});
+await new Promise((resolve) => setTimeout(resolve, 10));
+assert.deepEqual(dockOpened, ['dock.md'], '输入框面板自动打开待审文档');
 
 const originalClearInterval = globalThis.clearInterval;
 let cleared = 0;
