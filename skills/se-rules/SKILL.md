@@ -34,8 +34,8 @@ L0 只有四条底线，这里是它们的分挡位展开。
 
 - M 的全部，外加：
 - 写 spec 前先用 codegraph 查影响面，`se assess` 回报
-- 每批（3–5 个 task）末做两阶段 review：`se review prepare` 出 checklist 与 rubric，再用 `subagent` 或手工判定，结论用 `se review record` 落盘
-- review blocker 未清零不归档
+- 每批（3–5 个 task）末做两阶段 review：`se review prepare` 出 checklist 与 rubric，并把 change 标为审查中（pending）；再用 `subagent` 或手工判定，结论用 `se review record` 落盘。没有发现时用 `se review record kind=pass` 记录通过结论
+- pending 或未清零 blocker 都不许归档；`se review prepare` 之后必须先 `se review record` 才能清掉 `review-record` 缺口
 
 ## 二·五、自主挡位（放权程度）
 
@@ -93,7 +93,7 @@ L0 只有四条底线，这里是它们的分挡位展开。
 ## 六、收尾
 
 - 两阶段 review：先对照 spec 查多/漏/错，再查质量
-- 有 blocker 不归档
+- 有 blocker 或 `review-record` 缺口不归档
 - 踩到的坑写进 `.sdd/knowledge/`，下次先用 `se knowledge search` 检索，命中只读摘要+路径
 
 ## 七、与 Ponytail 的关系（重要）

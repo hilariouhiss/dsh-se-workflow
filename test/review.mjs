@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { addDeviation, resolveDeviation } from '../lib/deviations.js';
+import { archiveGate } from '../lib/review.js';
 import { createSddTool } from '../lib/tool.js';
 import { beginTurn, stateOf } from '../lib/state.js';
 
@@ -53,6 +54,7 @@ try {
   for (const sub of ['prepare', 'record', 'resolve', 'search']) {
     assert.ok(tool.parameters.properties.sub.enum.includes(sub), `sub enum includes ${sub}`);
   }
+  assert.ok(tool.parameters.properties.kind.enum.includes('pass'), 'kind enum includes pass');
 
   const prepared = await tool.execute({ action: 'review', sub: 'prepare', name: 'demo' }, { agent });
   assert.equal(prepared.ok, true, 'prepare succeeds');
@@ -77,6 +79,12 @@ try {
     assert.ok(rubricText.includes(blocker), `rubric keeps ${blocker} as a blocker`);
   }
   assert.equal(prepared.subagent, undefined, 'prepare never dispatches a subagent');
+  const ledgerAfterPrepare = JSON.parse(readFileSync(join(root, '.sdd', 'reviews.json'), 'utf8'));
+  assert.equal(ledgerAfterPrepare.pending?.change, 'demo', 'prepare marks review pending');
+  assert.equal(prepared.pending?.change, 'demo', 'prepare returns the pending marker');
+  const pendingGate = archiveGate(root, 'demo');
+  assert.equal(pendingGate.ok, false, 'pending review blocks archive');
+  assert.match(String(pendingGate.error), /审查|结论/, 'the pending error names the unrecorded conclusion');
 
   // --- T9: records, status findings, and the archive gate --------------------
   const recorded = await tool.execute(
@@ -88,6 +96,10 @@ try {
   assert.equal(recorded.review.kind, 'blocker');
   assert.equal(recorded.review.status, 'open');
   assert.match(readFileSync(join(root, '.sdd', 'reviews.json'), 'utf8'), /缺少边界用例/);
+  assert.ok(
+    !JSON.parse(readFileSync(join(root, '.sdd', 'reviews.json'), 'utf8')).pending,
+    'record clears pending',
+  );
 
   const status = await tool.execute({ action: 'status' }, { agent });
   assert.equal(status.findings.blockers, 1, 'status counts open blockers');
@@ -153,6 +165,33 @@ try {
     'archive validates, then runs the CLI only after the gate',
   );
 
+  // pending 跨实例保留；只有 record（含 pass）才清除。
+  await tool.execute({ action: 'review', sub: 'prepare', name: 'demo' }, { agent });
+  const resolvedWhilePending = await tool.execute(
+    { action: 'review', sub: 'resolve', id: suggestion.review.id, name: 'demo' },
+    { agent },
+  );
+  assert.equal(resolvedWhilePending.ok, true, 'resolve while pending succeeds');
+  assert.ok(
+    JSON.parse(readFileSync(join(root, '.sdd', 'reviews.json'), 'utf8')).pending,
+    'resolve preserves pending',
+  );
+  const pass = await toolWithCli.execute(
+    { action: 'review', sub: 'record', kind: 'pass', note: '无 blocker，按 rubric 通过', name: 'demo' },
+    { agent },
+  );
+  assert.equal(pass.ok, true, 'pass records a review conclusion');
+  assert.equal(pass.review.kind, 'pass');
+  assert.equal(pass.review.status, 'resolved', 'pass is recorded as resolved');
+  assert.equal(pass.findings.blockers, 0, 'pass adds no blocker');
+  assert.equal(pass.findings.suggestions, 0, 'pass adds no suggestion');
+  assert.ok(
+    !JSON.parse(readFileSync(join(root, '.sdd', 'reviews.json'), 'utf8')).pending,
+    'pass clears pending',
+  );
+  const passArchive = await toolWithCli.execute({ action: 'archive', name: 'demo' }, { agent });
+  assert.equal(passArchive.ok, true, 'recorded pass allows archive');
+
   // 损坏的 reviews.json 不能被当作空账本：拒绝写入、拒绝归档、status 报错。
   const reviewsFile = join(root, '.sdd', 'reviews.json');
   writeFileSync(reviewsFile, '{broken', 'utf8');
@@ -163,6 +202,10 @@ try {
   assert.equal(corruptRecord.ok, false, 'a corrupt ledger refuses new records');
   assert.match(String(corruptRecord.error), /损坏|解析|修复|格式/, 'the error says the ledger is broken');
   assert.equal(readFileSync(reviewsFile, 'utf8'), '{broken', 'a corrupt ledger is not overwritten');
+  const corruptPrepare = await tool.execute({ action: 'review', sub: 'prepare', name: 'demo' }, { agent });
+  assert.equal(corruptPrepare.ok, false, 'a corrupt ledger refuses prepare');
+  assert.match(String(corruptPrepare.error), /损坏|解析|修复|格式/, 'prepare says the ledger is broken');
+  assert.equal(readFileSync(reviewsFile, 'utf8'), '{broken', 'a corrupt ledger stays untouched on prepare');
   const corruptArchive = await tool.execute({ action: 'archive', name: 'demo' }, { agent });
   assert.equal(corruptArchive.ok, false, 'a corrupt ledger blocks archive');
   assert.match(String(corruptArchive.error), /损坏|解析|修复|格式/, 'archive says why it refused');

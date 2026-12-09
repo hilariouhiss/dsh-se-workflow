@@ -288,6 +288,23 @@ const now = new Date('2026-12-07T10:00:00.000Z');
   assert.deepEqual(carried.evidence, { red: 2, green: 3, manual: 0 }, '同一 change 沿用 evidence');
   assert.deepEqual(carried.missing, [], '同一 change 沿用缺口判定');
 
+  const pending = buildSnapshot({
+    root,
+    status: { ...status, evidence: { red: 0, green: 0, manual: 0 }, missing: ['review-record'] },
+    autonomy: 'standard',
+    now,
+    previous: carried,
+  });
+  assert.ok(pending.missing.includes('review-record'), '审查中缺口不被证据沿用覆盖');
+  const reviewed = buildSnapshot({
+    root,
+    status: { ...status, evidence: { red: 0, green: 0, manual: 0 }, missing: [] },
+    autonomy: 'standard',
+    now,
+    previous: pending,
+  });
+  assert.deepEqual(reviewed.missing, [], '审查结束后不沿用旧 review-record');
+
   const other = join(root, 'openspec', 'changes', 'y');
   mkdirSync(join(other, 'specs', 'cap'), { recursive: true });
   writeFileSync(join(other, 'tasks.md'), '### T1 · y\n', 'utf8');

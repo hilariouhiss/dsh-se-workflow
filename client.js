@@ -26,6 +26,7 @@ window.__ModuleLoader__.load({
     const warnedReviews = new Set();
     const STEP_KEYS = ['triage', 'spec', 'tasks', 'implement', 'verify', 'archive'];
     const TIER_LABELS = { s: 'tierS', m: 'tierM', l: 'tierL' };
+    const GAP_LABELS = { 'review-record': 'reviewRecord' };
 
     const dictionaries = {
       zh: {
@@ -61,6 +62,7 @@ window.__ModuleLoader__.load({
         green: '绿',
         manual: '人工',
         missing: '缺口',
+        reviewRecord: '审查中·结论未记录',
         change: 'change',
         sections: 'spec 段',
         draft: '草稿',
@@ -132,6 +134,7 @@ window.__ModuleLoader__.load({
         green: 'Green',
         manual: 'Manual',
         missing: 'Missing',
+        reviewRecord: 'Review in progress (conclusion not recorded)',
         change: 'Change',
         sections: 'Spec sections',
         draft: 'Draft',
@@ -1097,7 +1100,11 @@ window.__ModuleLoader__.load({
         case 'implement':
           return model.idle ? '—' : `${t('red')} ${evidence.red ?? 0} · ${t('green')} ${evidence.green ?? 0}`;
         case 'verify':
-          return model.idle ? '—' : missing.length ? `${t('missing')} ${missing.join('、')}` : t('noMissing');
+          return model.idle
+            ? '—'
+            : missing.length
+              ? `${t('missing')} ${missing.map((id) => (GAP_LABELS[id] ? t(GAP_LABELS[id]) : id)).join('、')}`
+              : t('noMissing');
         case 'archive':
           return model.current === 'archive' ? t('archiveReady') : change ? t('archiveAfterVerify') : t('noChange');
         default:

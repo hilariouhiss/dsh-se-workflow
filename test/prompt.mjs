@@ -49,6 +49,8 @@ assert.equal(sections.length, 1, 'one prompt section');
 assert.equal(typeof sections[0].text, 'function', 'section text is evaluated live');
 assert.match(sections[0].text(), /标准（standard）/, 'initial live autonomy');
 assert.match(sections[0].text(), /se status/, 'prompt names the renamed command');
+assert.match(sections[0].text(), /review record/, 'prompt names the review record step');
+assert.match(sections[0].text(), /kind=pass/, 'prompt names the pass conclusion');
 assert.doesNotMatch(sections[0].text(), /\bsdd\b/, 'prompt has no old command name');
 live = 'delegated';
 assert.match(sections[0].text(), /放权（delegated）/, 'updated live autonomy');

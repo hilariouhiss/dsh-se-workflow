@@ -34,7 +34,11 @@
 
 **永远不拦**测试文件、文档、配置、`openspec/**`——写这些本来就是流程的一部分。
 
-归档前 `se archive` 会先跑 `openspec validate`，并拒绝未解决 blocker、material 偏差、未勾完的 tasks。
+归档前 `se archive` 会先跑 `openspec validate`，并拒绝未解决 blocker、未记录结论的审查、material 偏差、未勾完的 tasks。
+
+## 审查与归档
+
+L 挡每批任务后先 `se review prepare`：它生成 checklist 与 rubric，并把 change 标为审查中（`pending` 写入 `.sdd/reviews.json`）。此时 `se status` 的 `missing` 含 `review-record`，面板停在“验证”步，`se archive` 返回 ok=false 且不调用 openspec。审查结束用 `se review record` 落盘 blocker 或 suggestion；没有发现时用 `se review record kind=pass` 记录通过结论；record 成功才清除 pending。pending 与未解决的 material 偏差、未勾完 tasks 一样阻断归档。
 
 ## 确认节奏（内部 autonomy 挡位）
 

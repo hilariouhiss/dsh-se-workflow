@@ -15,10 +15,11 @@ whenToUse: 准备回复"已完成/已修复/可以了"，或准备 archive chang
 5. **欠票清零**：`se status` 里若有 quick/hotfix 欠票，要么补 change，要么明确告诉用户这笔债还在。
 6. **没有遗留物**：调试用的 console/print/临时文件已删。
 7. **确认走弹窗**：需要用户确认/选择的事项用结构化提问弹窗，不埋在正文里。
+8. **审查收口**：`se review prepare` 过就进入验证中；`se status` 还有 `review-record` 缺口时，先 `se review record`（无发现用 `kind=pass`）再归档。
 
 ## 归档
 
-只有 1–7 全过才 `se action=archive name=<change>`。
+只有 1–8 全过才 `se action=archive name=<change>`。
 归档前把 spec 的变化合并回 `openspec/specs/`——归档不是移文件，是让真相更新。
 
 ## 报告怎么写

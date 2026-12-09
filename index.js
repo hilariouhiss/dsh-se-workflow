@@ -91,6 +91,7 @@ const PROMPT = [
   '4. 事实与 spec 不符：先记 se deviation，material 的必须先改 spec 再改代码。',
   '5. 先过 Ponytail 阶梯（要不要做），再做 spec；决定要做就不许省红-绿。',
   '6. 需要用户确认/选择时用结构化提问弹窗，不要把确认埋在正文里。',
+  '7. 审查：se review prepare 后进入验证中，必须 se review record（无发现用 kind=pass）才能归档。',
   '细则见 se-rules 技能。',
 ].join('\n');
 

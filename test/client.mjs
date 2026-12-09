@@ -209,6 +209,7 @@ assert.equal(dictionary.confirmPaceHint, undefined, '设置页不再复述确认
 assert.equal(dictionary.autoOpenHint, undefined, '自动打开不再复述');
 assert.equal(dictionary.panelDescription, '查看挡位、规格与验证进度', '入口有一行说明');
 assert.equal(dictionary.shortcutNoSession, '先打开一个会话');
+assert.equal(dictionary.reviewRecord, '审查中·结论未记录', '审查中缺口用可读文案');
 assert.equal(dictionary.confirmPace, '确认节奏', '设置页用确认节奏');
 assert.equal(dictionary.placement, '显示位置');
 assert.equal(dictionary.placementSidebar, '右侧栏');
@@ -549,6 +550,14 @@ assert.equal(verifyModel.current, 'verify');
 assert.equal(stepOf(verifyModel, 'implement').status, 'done');
 assert.equal(stepOf(verifyModel, 'verify').status, 'current');
 assert.equal(stepOf(verifyModel, 'archive').status, 'pending');
+
+const reviewPending = { ...verifyState, missing: ['review-record'] };
+const reviewPendingModel = module.__test.deriveSteps(reviewPending);
+assert.equal(reviewPendingModel.current, 'verify', '审查中停在验证步');
+const reviewPendingTree = module.__test.renderPanel(reviewPending, null, t, () => {});
+const reviewPendingText = JSON.stringify(reviewPendingTree);
+assert.match(reviewPendingText, /reviewRecord/, '审查中缺口显示可读文案');
+assert.doesNotMatch(reviewPendingText, /review-record/, '审查中缺口不显示原始 id');
 
 const archiveModel = module.__test.deriveSteps({ ...verifyState, missing: [] });
 assert.equal(archiveModel.current, 'archive');

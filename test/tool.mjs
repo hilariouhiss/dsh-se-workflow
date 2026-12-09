@@ -1,6 +1,6 @@
 /** Functional test of the se tool against a scratch project. */
 import assert from 'node:assert/strict';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createSddTool } from '../lib/tool.js';
 import { beginTurn, stateOf } from '../lib/state.js';
@@ -104,5 +104,39 @@ assert.equal(manual.evidence.manual, 1, 'manual evidence recorded');
 
 const pass = await tool.execute({ action: 'pass', kind: 'quick', reason: '只是补用例' }, exec);
 assert.ok(pass.passes.quick, 'pass recorded');
+
+// pending 审查：status 显示缺口、快照保留、archive 被拒；record 后清除。
+const reviewsFile = join(ROOT, '.sdd', 'reviews.json');
+mkdirSync(join(ROOT, '.sdd'), { recursive: true });
+writeFileSync(
+  reviewsFile,
+  JSON.stringify({
+    version: 1,
+    entries: [],
+    pending: { change: 'add-multiply', at: new Date().toISOString() },
+  }),
+  'utf8',
+);
+const pendingStatus = await tool.execute({ action: 'status' }, exec);
+assert.ok(pendingStatus.missing.includes('review-record'), 'pending review appears as a gap');
+assert.match(
+  tool.output.render({ action: 'status' }, pendingStatus)[0].text,
+  /审查/,
+  'status text says the review is pending',
+);
+const pendingSnapshot = readSnapshot(ROOT, agent.id);
+assert.ok(
+  pendingSnapshot.missing.includes('review-record'),
+  'snapshot keeps the pending review gap',
+);
+const pendingArchive = await tool.execute({ action: 'archive', name: 'add-multiply' }, exec);
+assert.equal(pendingArchive.ok, false, 'pending review blocks archive');
+assert.match(String(pendingArchive.error), /审查|结论/, 'archive error names the pending review');
+writeFileSync(reviewsFile, JSON.stringify({ version: 1, entries: [] }), 'utf8');
+const clearedStatus = await tool.execute({ action: 'status' }, exec);
+assert.ok(
+  !clearedStatus.missing.includes('review-record'),
+  'recorded review clears the pending gap',
+);
 
 console.log('tool: status/doctor/assess/validate/tasks/section/evidence/pass OK');
