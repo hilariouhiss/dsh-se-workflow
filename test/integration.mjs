@@ -77,6 +77,54 @@ try {
     assert.deepEqual(decision, { kind: 'allow' }, `${filePath} must not be gated`);
   }
 
+  // --- a version-only manifest edit does not cost an L ---
+  const manifest = JSON.stringify(
+    { name: 'demo', version: '0.7.0', dependencies: { a: '^1' } },
+    null,
+    2,
+  );
+  const fsStub = {
+    async resolve(path) {
+      return path;
+    },
+    async readText() {
+      return manifest;
+    },
+  };
+  const depCtx = stubContext();
+  depCtx.get = (name) => (name === 'fs' ? fsStub : undefined);
+  attachGate(depCtx, { config: baseConfig('warn'), stateOf, rootOf: async () => root });
+  const depAgent = { id: 'gate-dependency' };
+  beginTurn(depAgent, 1, '改个 typo');
+  await depCtx.listeners.get('tools/pre-execute')(
+    {
+      name: 'edit',
+      arguments: {
+        file_path: 'package.json',
+        old_string: '"version": "0.7.0"',
+        new_string: '"version": "0.8.0"',
+      },
+      agent: depAgent,
+      callId: 'dep-1',
+    },
+    allow,
+  );
+  assert.equal(stateOf(depAgent).tier, 's', 'a version-only manifest edit stays S');
+  await depCtx.listeners.get('tools/pre-execute')(
+    {
+      name: 'edit',
+      arguments: {
+        file_path: 'package.json',
+        old_string: '"a": "^1"',
+        new_string: '"a": "^1",\n    "b": "^2"',
+      },
+      agent: depAgent,
+      callId: 'dep-2',
+    },
+    allow,
+  );
+  assert.equal(stateOf(depAgent).tier, 'l', 'adding a dependency escalates');
+
   // --- material deviation blocks implementation, even with a red test ---
   const material = addDeviation(root, { taskId: 'T1', affects: ['interface'], note: '签名变了' });
   ctx = stubContext();

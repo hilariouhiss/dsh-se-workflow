@@ -49,6 +49,39 @@ assert.equal(status.change.done, 2);
 assert.equal(status.change.total, 4);
 assert.equal(status.missing.includes('red-test'), true, 'no red test yet');
 assert.match(tool.output.render({ action: 'status' }, status)[0].text, /add-multiply/);
+assert.equal(status.tierSource, 'heuristic', 'status labels the heuristic tier');
+assert.equal(status.heuristicTier, 'm', 'status keeps the heuristic verdict');
+assert.equal(status.provisional, true, 'the heuristic tier is provisional');
+assert.equal(status.locked, false, 'nothing mechanical yet');
+assert.match(
+  tool.output.render({ action: 'status' }, status)[0].text,
+  /初判/,
+  'status text marks the heuristic as provisional',
+);
+assert.match(status.next, /se tier/, 'the provisional status asks for a tier judgment');
+
+const triageAgent = { id: 'tool-triage' };
+beginTurn(triageAgent, 2, '给列表加个筛选');
+const triage = await tool.execute({ action: 'status' }, { agent: triageAgent });
+assert.equal(triage.provisional, true);
+const lowered = await tool.execute(
+  { action: 'tier', tier: 's', reason: '单点文案' },
+  { agent: triageAgent },
+);
+assert.equal(lowered.ok, true, 'the model may lower a provisional tier');
+assert.equal(lowered.tier, 's');
+assert.equal(lowered.tierSource, 'model');
+const retriaged = await tool.execute({ action: 'status' }, { agent: triageAgent });
+assert.equal(retriaged.heuristicTier, 'm', 'the heuristic verdict stays recorded');
+assert.equal(retriaged.provisional, false, 'a model judgment is no longer provisional');
+
+const triageReasonAgent = { id: 'tool-triage-reason' };
+beginTurn(triageReasonAgent, 3, '给列表加个筛选');
+const missingReason = await tool.execute({ action: 'tier', tier: 's' }, { agent: triageReasonAgent });
+assert.equal(missingReason.ok, false, 'lowering without a reason is rejected');
+assert.match(String(missingReason.error), /理由/);
+const reasonStatus = await tool.execute({ action: 'status' }, { agent: triageReasonAgent });
+assert.equal(reasonStatus.tier, 'm', 'a rejected lowering leaves the tier alone');
 
 const doctor = await tool.execute({ action: 'doctor' }, exec);
 assert.equal(doctor.ok, true, 'environment is complete in the scratch project');
@@ -58,6 +91,12 @@ const assessed = await tool.execute({ action: 'assess', files: ['src/a.ts', 'lib
 assert.equal(assessed.tier, 'l', 'cross-module assessment escalates');
 assert.equal(assessed.assessed.files, 2, 'assessment carries the file count');
 assert.equal(assessed.assessed.modules, 2, 'assessment carries the module count');
+assert.equal(assessed.tierSource, 'assessment', 'assess records the tier source');
+assert.equal(assessed.locked, true, 'assess locks the tier');
+const lockedLower = await tool.execute({ action: 'tier', tier: 's', reason: '想降' }, exec);
+assert.equal(lockedLower.ok, false, 'mechanical evidence blocks lowering');
+const afterLocked = await tool.execute({ action: 'status' }, exec);
+assert.equal(afterLocked.tier, 'l', 'the locked tier is unchanged');
 assertNoUndefined(assessed);
 assert.doesNotMatch(
   tool.output.render({ action: 'assess' }, assessed)[0].text,

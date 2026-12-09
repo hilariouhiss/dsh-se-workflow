@@ -9,6 +9,8 @@ const agent = { id: 'test-agent' };
 assert.equal(classifyRequest('把按钮文案改成深色').tier, 's', 'typo/文案 → S');
 assert.equal(classifyRequest('给用户列表加个分页参数').tier, 'm', '加个 → M');
 assert.equal(classifyRequest('重构鉴权模块，支持多租户').tier, 'l', '多租户 → L');
+assert.equal(classifyRequest('发版 minor').tier, 's', '发版 → 初判 S');
+assert.equal(classifyRequest('发版并重构鉴权').tier, 'l', '强信号优先于发版词');
 assert.equal(maxTier('s', 'm', 'l'), 'l');
 
 assert.equal(bucketOf('src/a.test.ts'), 'test');
@@ -59,4 +61,4 @@ assert.equal(skills.length, 8, 'eight bundled skills');
 assert.ok(skills.some((skill) => skill.name === 'se-knowledge'), 'knowledge skill is bundled');
 assert.ok(skills.every((skill) => skill.content && skill.description), 'skills carry body and description');
 
-console.log('smoke: 26 assertions passed');
+console.log('smoke: 28 assertions passed');

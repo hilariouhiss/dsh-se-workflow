@@ -17,6 +17,7 @@ const TESTS = [
   'indexer',
   'state-dir',
   'gate',
+  'dependency',
   'tasks',
   'deviations',
   'spec',

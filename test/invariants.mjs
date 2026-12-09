@@ -74,9 +74,75 @@ await test('only dependency manifests escalate as newDependency', () => {
   noteFile(state, 'package.json', 1, options);
   assert.equal(state.tier, 'l', 'package.json is a dependency change');
 
+  const content = beginTurn({ id: 'inv-dep-content' }, 1, '改个 typo');
+  noteFile(content, 'package.json', 1, { ...options, dependencyTouched: false });
+  assert.equal(content.tier, 's', 'a version-only manifest write stays below L');
+  noteFile(content, 'package.json', 1, { ...options, dependencyTouched: true });
+  assert.equal(content.tier, 'l', 'an actual dependency change still escalates');
+
   const lock = beginTurn({ id: 'inv-dep-lock' }, 1, '改个 typo');
   noteFile(lock, 'yarn.lock', 1, options);
   assert.equal(lock.tier, 'l', 'a dependency lock is a dependency change');
+});
+
+await test('a provisional tier is labelled and can be re-judged', () => {
+  const state = beginTurn({ id: 'inv-tier-source' }, 1, '给列表加个筛选');
+  assert.equal(state.tier, 'm');
+  assert.equal(state.textTier, 'm', 'heuristic tier is recorded');
+  assert.equal(state.tierSource, 'heuristic', 'the initial tier is only the heuristic');
+  assert.equal(state.locked, false, 'nothing mechanical has happened yet');
+
+  const lowered = overrideTier(state, 's', '单点文案');
+  assert.deepEqual(lowered, { ok: true });
+  assert.equal(state.tier, 's');
+  assert.equal(state.tierSource, 'model');
+  assert.equal(state.textTier, 'm', 'the heuristic verdict is kept for comparison');
+  assert.equal(state.overrides.at(-1).from, 'm');
+});
+
+await test('lowering a provisional tier needs a reason', () => {
+  const state = beginTurn({ id: 'inv-tier-reason' }, 1, '给列表加个筛选');
+  const rejected = overrideTier(state, 's');
+  assert.equal(rejected.ok, false);
+  assert.match(rejected.error, /理由/);
+  assert.equal(state.tier, 'm');
+});
+
+await test('mechanical evidence locks the tier against lowering', () => {
+  const assessed = beginTurn({ id: 'inv-lock-assess' }, 1, '给列表加个筛选');
+  noteAssessment(assessed, { files: ['src/a.ts'] }, { crossModule: true });
+  assert.equal(assessed.locked, true);
+  const rejected = overrideTier(assessed, 's', '想省流程');
+  assert.equal(rejected.ok, false);
+  assert.match(rejected.error, /锁定/);
+  assert.equal(assessed.tier, 'm');
+
+  const written = beginTurn({ id: 'inv-lock-write' }, 1, '给列表加个筛选');
+  noteFile(written, 'src/a.js', 3, tiers);
+  assert.equal(written.locked, true);
+  assert.equal(overrideTier(written, 's', '想省流程').ok, false);
+  assert.equal(overrideTier(written, 'l', '范围扩大').ok, true);
+  assert.equal(written.tier, 'l');
+});
+
+await test('docs and openspec writes do not lock the tier', () => {
+  const state = beginTurn({ id: 'inv-lock-docs' }, 1, '给列表加个筛选');
+  noteFile(state, 'docs/DETAIL.md', 1, tiers);
+  noteFile(state, 'openspec/changes/x/spec.md', 1, tiers);
+  assert.equal(state.locked, false);
+  assert.equal(overrideTier(state, 's', '只是文档').ok, true);
+});
+
+await test('mechanical evidence records the tier source', () => {
+  const assessed = beginTurn({ id: 'inv-source-assess' }, 1, '给列表加个筛选');
+  noteAssessment(assessed, { files: ['src/a.ts', 'lib/b.ts'] }, { crossModule: true });
+  assert.equal(assessed.tier, 'l');
+  assert.equal(assessed.tierSource, 'assessment');
+
+  const written = beginTurn({ id: 'inv-source-surface' }, 1, '改个 typo');
+  noteFile(written, 'src/a.js', 40, tiers);
+  assert.equal(written.tier, 'm');
+  assert.equal(written.tierSource, 'surface');
 });
 
 await test('the current change is the newest by tasks.md mtime', () => {
