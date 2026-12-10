@@ -1,8 +1,13 @@
 {
   "name": "dsh-se-workflow",
   "version": "0.9.2",
-  "scripts": { "test": "node test/run.mjs" },
-  "engines": { "node": ">=22.20.0", "dsh": "^0.2.2-rc.5 || ^0.2.3-alpha.4" },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "engines": {
+    "node": ">=22.20.0",
+    "dsh": "^0.2.2-rc.5 || ^0.2.3-alpha.4"
+  },
   "type": "module",
   "description": "Software-engineering workflow orchestration for DeepSeek Harness: tiered spec-driven/TDD flow over openspec and codegraph.",
   "repository": {
@@ -17,7 +22,7 @@
     "deepseek-harness",
     "dsh-plugin",
     "software-engineering",
-    "sdd",
+    "se",
     "tdd"
   ],
   "exports": {
@@ -38,7 +43,9 @@
     "icon.svg"
   ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
@@ -55,12 +62,3 @@
     "@dietrichgebert/ponytail": "^5.3.3"
   }
 }
-
-
-
-
-
-
-
-
-

@@ -33,3 +33,9 @@ pnpm test
 ```
 
 See [docs/DETAIL.md](docs/DETAIL.md) for the user-facing workflow details.
+
+## History
+
+The design history lives in [openspec/changes/archive](openspec/changes/archive) and
+the git log; current behavior is specified in the
+[workflow-control spec](openspec/specs/workflow-control/spec.md).
