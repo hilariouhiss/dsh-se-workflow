@@ -4,7 +4,8 @@
 
 Software-engineering workflow bundle for DeepSeek Harness: S/M/L triage, openspec
 specs, codegraph impact analysis, a red-green evidence gate, and a workflow panel
-above the input or in the right sidebar.
+above the input or in the right sidebar. The workflow is opt-in: the model decides
+per task, and calling any `se` action opts into the full process for that turn.
 
 ## Install
 

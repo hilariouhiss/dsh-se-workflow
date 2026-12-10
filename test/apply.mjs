@@ -84,6 +84,8 @@ assert.equal(registeredSections.length, 1, 'one prompt section');
 const sectionText =
   typeof registeredSections[0].text === 'function' ? registeredSections[0].text() : registeredSections[0].text;
 assert.match(sectionText, /先有会失败的测试/);
+assert.match(sectionText, /可选/, 'the prompt presents the workflow as optional');
+assert.match(registeredTools[0].description, /可选|自行判断/, 'the tool description presents the choice');
 assert.ok(
   sectionText.length < 800,
   `L0 section must stay small, got ${sectionText.length} chars`,

@@ -83,6 +83,7 @@ try {
   });
   const gateAgent = { id: 'metrics-gate' };
   beginTurn(gateAgent, 1, '写个源文件');
+  stateOf(gateAgent).engaged = true;
   await listeners.get('tools/pre-execute')(
     { name: 'write', arguments: { file_path: 'src/a.js', content: 'x\n' }, agent: gateAgent, callId: 'g1' },
     async () => ({ kind: 'allow' }),

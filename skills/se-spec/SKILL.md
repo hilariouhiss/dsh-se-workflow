@@ -1,7 +1,7 @@
 ---
 name: se-spec
-description: 为中等/重大改动产出 openspec change。写实现代码前用它。
-whenToUse: 挡位为 M 或 L，且还没有对应的 openspec change 时。
+description: 走 se 流程、为中等/重大改动产出 openspec change。写实现代码前用它。
+whenToUse: 走 se 且挡位为 M 或 L，还没有对应的 openspec change 时。
 ---
 
 # 写规格

@@ -62,6 +62,7 @@ await test('apply_patch paths drive the gate instead of the empty path', async (
 
     const agent = { id: 'compat-gate' };
     beginTurn(agent, 1, '给列表加个筛选');
+    stateOf(agent).engaged = true;
     const allow = async () => ({ kind: 'allow' });
     const pre = listeners.get('tools/pre-execute');
     assert.equal(typeof pre, 'function', 'gate pre-execute listener');

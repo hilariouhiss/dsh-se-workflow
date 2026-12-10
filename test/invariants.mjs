@@ -258,6 +258,17 @@ await test('a continuation keeps evidence while a new requirement resets it', ()
   assert.equal(fresh.tier, 'm');
 });
 
+await test('the workflow choice resets per requirement and survives a continuation', () => {
+  const agent = { id: 'inv-engagement' };
+  const first = beginTurn(agent, 1, '给列表加个筛选');
+  assert.equal(first.engaged, false, 'a new requirement starts outside the flow');
+  first.engaged = true;
+  const continued = beginTurn(agent, 2, '继续');
+  assert.equal(continued.engaged, true, 'a confirmation keeps the choice');
+  const fresh = beginTurn(agent, 3, '给列表加个筛选');
+  assert.equal(fresh.engaged, false, 'a new requirement resets the choice');
+});
+
 await test('a new requirement starting with an acknowledgement resets evidence', () => {
   const agent = { id: 'inv-cont-new' };
   const first = beginTurn(agent, 1, '给列表加个筛选');

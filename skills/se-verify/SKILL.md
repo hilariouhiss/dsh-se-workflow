@@ -1,7 +1,7 @@
 ---
 name: se-verify
-description: 声称完成前的验证清单。任务收尾、要归档 change、或准备说"做完了"时用它。
-whenToUse: 准备回复"已完成/已修复/可以了"，或准备 archive change 时。
+description: 走 se 时的完成前验证清单。任务收尾、要归档 change、或准备说"做完了"时用它。
+whenToUse: 走 se 流程、准备回复"已完成/已修复/可以了"，或准备 archive change 时。
 ---
 
 # 完成前验证

@@ -59,6 +59,8 @@ assert.match(
   'status text marks the heuristic as provisional',
 );
 assert.match(status.next, /se tier/, 'the provisional status asks for a tier judgment');
+assert.match(tool.description, /可选|自行判断/, 'the tool description presents the choice');
+assert.equal(stateOf(agent).engaged, true, 'calling se marks the turn as choosing the flow');
 
 const triageAgent = { id: 'tool-triage' };
 beginTurn(triageAgent, 2, '给列表加个筛选');
